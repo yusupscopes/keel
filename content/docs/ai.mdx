@@ -1,0 +1,156 @@
+---
+title: AI & LLM features
+description: Vercel AI SDK with a provider switch, a ready-made chat assistant built from AI Elements, tools, and per-team usage quotas.
+order: 12.5
+---
+
+NextKit ships the [Vercel AI SDK](https://ai-sdk.dev) (v7) and [AI Elements](https://ai-sdk.dev/elements)
+components, wired into the rest of the kit:
+
+- **One provider switch.** Set `AI_PROVIDER` in `.env`; app code asks for a model by alias (`default` or `fast`).
+- **An in-app assistant** at `/chat`, with saved chats, streaming replies, tool calls and reasoning, built from AI Elements.
+- **Tools that are team-scoped by construction.** The signed-in team is passed to tools by the server, never by the prompt.
+- **Usage metering and quotas.** Every call is recorded in `ai_usage`, and each plan has a monthly token allowance.
+- **A fake model** (`AI_PROVIDER=fake`, the default) that echoes your message, so the UI, tests and CI work without an API key.
+
+## Configure a provider
+
+```bash
+# .env
+AI_PROVIDER="anthropic"            # fake | anthropic | openai | gateway
+ANTHROPIC_API_KEY="sk-ant-..."
+# Optional overrides of src/config/ai.ts
+AI_MODEL="claude-opus-5-5"
+AI_MODEL_FAST="claude-haiku-5-5"
+```
+
+| `AI_PROVIDER` | Key                  | `default` model            | `fast` model                |
+| ------------- | -------------------- | -------------------------- | --------------------------- |
+| `fake`        | none                 | local echo                 | local echo                  |
+| `anthropic`   | `ANTHROPIC_API_KEY`  | `claude-opus-5-5`          | `claude-haiku-5-5`          |
+| `openai`      | `OPENAI_API_KEY`     | set in `src/config/ai.ts`  | set in `src/config/ai.ts`   |
+| `gateway`     | `AI_GATEWAY_API_KEY` | `anthropic/claude-opus-5.5` | `anthropic/claude-haiku-5.5` |
+
+Models, effort levels, the assistant's instructions, step limit, rate limit and suggestions all live in
+`src/config/ai.ts`. On Anthropic, every call sends an `effort` level (`medium` for `default`, `low` for `fast`)
+and enables server-side refusal fallbacks.
+
+## One-shot calls: `ai.text` and `ai.object`
+
+```ts
+import { z } from "zod";
+import { ai } from "@/kit/ai";
+
+const { text } = await ai.text({
+  prompt: `Summarize this ticket:\n\n${ticket.body}`,
+  usage: { organizationId: team.id, userId: user.id, feature: "ticket-summary" },
+});
+
+const { output } = await ai.object({
+  alias: "fast",
+  schema: z.object({ sentiment: z.enum(["positive", "neutral", "negative"]), topics: z.array(z.string()) }),
+  prompt: `Classify this review: ${review}`,
+  usage: { organizationId: team.id, feature: "review-classifier" },
+});
+```
+
+Pass `usage` to meter the call against a team. Model calls are slow and can fail, so in request handlers
+prefer running them in a [job](/docs/queues) (see `src/jobs/generate-chat-title.ts`).
+
+For anything else (streaming, image input, embeddings), use the AI SDK directly with the kit's model:
+
+```ts
+import { streamText } from "ai";
+import { ai } from "@/kit/ai";
+
+const result = streamText({ model: ai.model(), providerOptions: ai.providerOptions(), prompt });
+```
+
+## The assistant
+
+| Piece                                | File                                       |
+| ------------------------------------ | ------------------------------------------ |
+| Agent (instructions, tools, limits)  | `src/ai/assistant.ts`                      |
+| Tools                                | `src/ai/tools.ts`                          |
+| Streaming endpoint                   | `src/app/api/chat/route.ts`                |
+| Chat list and page                   | `src/app/(app)/chat/`                      |
+| Chat UI (AI Elements)                | `src/app/(app)/chat/[id]/chat-view.tsx`    |
+| Saved chats                          | `chats` from `@/kit/ai/chats` (`chat` table) |
+
+On each message, `/api/chat`:
+
+1. checks the session and the active team (it returns JSON errors, not redirects);
+2. applies the per-user rate limit and the team's monthly token quota;
+3. loads the chat for this user and team and validates the history plus the new message;
+4. streams the agent's reply, and keeps generating even if the browser disconnects;
+5. saves the messages, records usage, and queues a job that titles new chats with the `fast` model.
+
+The client sends only the new message; the history comes from the database.
+
+## Add a tool
+
+```ts
+// src/ai/tools.ts
+export const createTask = tool({
+  description: "Create a task for the user's team.",
+  inputSchema: z.object({ title: z.string().min(1) }),
+  contextSchema: teamContext,                     // receives { organizationId, userId }
+  execute: async ({ title }, { context }) => {
+    const [row] = await db.insert(task).values({ title, organizationId: context.organizationId }).returning();
+    return { id: row.id, title: row.title };
+  },
+});
+
+export const assistantTools = { currentTime, listTeamFiles, createTask };
+```
+
+Then pass its context in `prepareCall` in `src/ai/assistant.ts`:
+
+```ts
+toolsContext: { listTeamFiles: team, createTask: team },
+```
+
+The chat UI renders every tool call with the `Tool` element. To give a tool custom UI, branch on
+`part.type === "tool-createTask"` in `chat-view.tsx`.
+
+> Tools run with the server's privileges. Read the team from `context`, never from the model's input, and
+> check permissions (`can`) inside tools that change data.
+
+## AI Elements
+
+The components are in `src/components/ai-elements/`. They are your code, like `src/components/ui/`:
+edit them freely. Included: `conversation`, `message`, `prompt-input`, `reasoning`, `tool`, `sources`,
+`suggestion`, `code-block`, `shimmer`, `attachments`, `model-selector`, `confirmation`,
+`chain-of-thought`, `context`, `inline-citation` and `image`. Add more with:
+
+```bash
+pnpm dlx ai-elements@latest add <component>
+```
+
+## Quotas and usage
+
+Each plan in `src/config/plans.ts` has `limits.aiTokensPerMonth` (input plus output tokens, reset on the
+1st of each month, UTC). Use `Infinity` for no limit.
+
+```ts
+await ai.usage.assertWithinQuota(team.id);   // throws AiQuotaExceededError when over
+await ai.usage.monthToDate(team.id);         // tokens used so far this month
+```
+
+The `ai_usage` table has one row per model call: team, user, feature, model, input, output, reasoning
+and cached tokens. Use it for reporting or usage-based billing.
+
+## Testing
+
+Swap the model with the SDK's mock, and the kit, agent and route use it:
+
+```ts
+import { MockLanguageModelV4 } from "ai/test";
+import { ai } from "@/kit/ai";
+
+ai.use(() => new MockLanguageModelV4({ doGenerate: async () => ({ /* ... */ }) }));
+// ...
+ai.use(null); // restore
+```
+
+See `tests/ai.test.ts` for text, structured output and a tool-calling agent loop.

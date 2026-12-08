@@ -7,7 +7,7 @@ together behind small, driver-based APIs, so you can swap infrastructure without
 ## Stack
 
 Next.js 16 (App Router) · React 19 · TypeScript · Postgres + Drizzle · Better Auth · Stripe ·
-BullMQ / QStash · React Email · Tailwind 4 + shadcn/ui · Vitest
+BullMQ / QStash · Vercel AI SDK + AI Elements · React Email · Tailwind 4 + shadcn/ui · Vitest
 
 ## What's included
 
@@ -22,6 +22,7 @@ BullMQ / QStash · React Email · Tailwind 4 + shadcn/ui · Vitest
 | Rate limiting      | `rateLimit(key, { max, windowSeconds })`             | cache-backed                     |
 | Events             | `defineEvent` / `listen`, queued listeners      | —                                |
 | Billing            | `billing.checkout / portal`, webhooks           | `stripe` (behind an interface)   |
+| AI                 | `ai.text / ai.object`, `/chat` assistant (AI SDK + AI Elements), tools, quotas | `fake`, `anthropic`, `openai`, `gateway` |
 | Auth & teams       | email/password, OAuth, verification, reset, orgs, invitations, RBAC | Better Auth |
 | Admin              | users (ban, impersonate), failed jobs, audit log | —                               |
 | Audit log          | `audit.log(...)`                    | —                                |

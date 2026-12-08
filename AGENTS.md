@@ -1,8 +1,8 @@
 # NextKit — agent guide
 
 NextKit is a Next.js 16 SaaS starter with Laravel-style batteries (storage, mail, notifications,
-queued jobs, scheduler, cache, rate limiting, events, audit log, Stripe billing, teams + RBAC,
-admin, `pnpm kit` CLI). Every battery is a facade in `src/kit/` over a driver chosen in `.env`.
+queued jobs, scheduler, cache, rate limiting, events, audit log, Stripe billing, AI via the Vercel
+AI SDK and AI Elements, teams + RBAC, admin, `pnpm kit` CLI). Every battery is a facade in `src/kit/` over a driver chosen in `.env`.
 
 **Full playbook:** `.claude/skills/nextkit/SKILL.md` (Claude Code loads it as the `nextkit` skill;
 other agents should read it before making changes). API signatures are in
@@ -30,6 +30,7 @@ pnpm kit --help                           # make:job|mail|notification|event|lis
 - `src/auth/`: Better Auth plus session helpers (`requireUser`, `requireTeam`, `requireAdmin`, `can`, `authorize`) and RBAC in `permissions.ts`.
 - `src/env.ts`: Zod-validated env. Add new vars here and to `.env.example`, and use `env.X`, never `process.env`.
 - `src/config/site.ts`, `src/config/plans.ts`: branding and pricing.
+- AI: `ai` from `@/kit/ai` (models, `ai.text`/`ai.object`, usage quotas), the assistant agent and tools in `src/ai/`, chat UI in `src/app/(app)/chat/` built from `src/components/ai-elements/`, config in `src/config/ai.ts`. The AI SDK v7 docs are in `node_modules/ai/docs/`; read them before writing AI code.
 
 ## Non-negotiables
 

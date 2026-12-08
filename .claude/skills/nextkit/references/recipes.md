@@ -291,7 +291,44 @@ describe("project created", () => {
 
 Tests run with `MAIL_DRIVER=log`, `QUEUE_DRIVER=sync`, `CACHE_DRIVER=memory` and `STORAGE_DRIVER=local` (see `vitest.config.ts`).
 
-## 9. Add a docs page
+## 9. AI: structured output in a job
+
+```ts
+// src/jobs/summarize-ticket.ts  (pnpm kit make:job summarize-ticket)
+export const summarizeTicket = defineJob({
+  name: "summarize-ticket",
+  schema: z.object({ ticketId: z.string(), organizationId: z.string() }),
+  async handle({ ticketId, organizationId }) {
+    const t = await db.query.ticket.findFirst({ where: eq(ticket.id, ticketId) });
+    if (!t) return;
+    await ai.usage.assertWithinQuota(organizationId);
+    const { output } = await ai.object({
+      alias: "fast",
+      schema: z.object({ summary: z.string(), priority: z.enum(["low", "normal", "urgent"]) }),
+      prompt: `Summarize and prioritize this support ticket:\n\n${t.body}`,
+      usage: { organizationId, feature: "ticket-summary" },
+    });
+    await db.update(ticket).set(output).where(eq(ticket.id, ticketId));
+  },
+});
+```
+
+## 10. AI: give the assistant a new tool
+
+1. Add a `tool({ description, inputSchema, contextSchema: teamContext, execute })` to `src/ai/tools.ts`; read the team from `context`, never from `input`. Check `can(...)` before writes.
+2. Add it to `assistantTools`.
+3. If it declares `contextSchema`, add `<name>: team` to `toolsContext` in `prepareCall` and to the placeholder `toolsContext` in `src/ai/assistant.ts`.
+4. Optional custom UI: branch on `part.type === "tool-<name>"` in `src/app/(app)/chat/[id]/chat-view.tsx`.
+5. Test it with a `MockLanguageModelV4` that returns a `tool-call` (see `tests/ai.test.ts`).
+
+## 11. AI: a new streaming endpoint
+
+Copy `src/app/api/chat/route.ts`: guard with `getSession()` (return JSON 401), rate-limit, `assertWithinQuota`, then
+`streamText({ model: ai.model(), providerOptions: ai.providerOptions(), ... })` or an agent's `.stream()`, record usage in `onEnd`,
+and return `result.toUIMessageStreamResponse()` (or `createUIMessageStreamResponse`). Add the route to nothing else: `/api/*`
+is not in the proxy's protected prefixes, so the handler must check auth itself.
+
+## 12. Add a docs page
 
 Create `content/docs/<slug>.mdx`:
 

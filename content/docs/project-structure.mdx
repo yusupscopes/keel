@@ -8,9 +8,10 @@ NextKit separates the **framework** (`src/kit`) from **your app code**, much lik
 
 ```text
 src/
-├─ app/                 Next.js routes (marketing, auth, dashboard, admin, api)
+├─ ai/                  Assistant agent and its tools  ← you write these
+├─ app/                 Next.js routes (marketing, auth, dashboard, chat, admin, api)
 ├─ auth/                Better Auth server/client, RBAC permissions, session helpers
-├─ config/              site.ts (branding), plans.ts (pricing)
+├─ config/              site.ts (branding), plans.ts (pricing), ai.ts (models, assistant)
 ├─ db/                  Drizzle client, schema/, migrations/, seed.ts
 ├─ emails/              React Email templates
 ├─ events/              Your domain events          ← you write these
@@ -18,7 +19,7 @@ src/
 ├─ listeners/           Event → listener wiring     ← you write these
 ├─ notifications/       Your notifications          ← you write these
 ├─ schedule.ts          Scheduled tasks             ← you write these
-├─ kit/                 The batteries (queue, mail, storage, cache, events, …)
+├─ kit/                 The batteries (queue, mail, storage, cache, events, ai, …)
 └─ env.ts               Typed, validated environment variables
 scripts/
 ├─ kit.ts               The `pnpm kit` CLI

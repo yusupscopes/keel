@@ -153,6 +153,29 @@ billing.use(provider)        // swap the payment provider
 
 Plans and feature flags are in `src/config/plans.ts`. Stripe webhooks arrive at `/api/webhooks/stripe` and emit `subscriptionUpdated`.
 
+## AI — `@/kit/ai`, `@/kit/ai/chats`
+
+```ts
+ai.model(alias?)             // LanguageModel for "default" | "fast" on AI_PROVIDER
+ai.providerOptions(alias?)   // pass with every AI SDK call (Anthropic effort + refusal fallbacks)
+ai.modelId(alias?)           // resolved model id string
+await ai.text({ prompt, system?, alias?, usage?: { organizationId, userId?, feature } })    // → { text, usage, ... }
+await ai.object({ schema, prompt, system?, alias?, usage? })                              // → { output, ... }
+await ai.usage.record(ctx, result.usage, modelId?)   // never throws
+await ai.usage.monthToDate(orgId)                    // tokens this month (UTC)
+await ai.usage.assertWithinQuota(orgId)              // throws AiQuotaExceededError (plan.limits.aiTokensPerMonth)
+ai.use(alias => model)       // tests: swap in MockLanguageModelV4 from "ai/test"; ai.use(null) restores
+
+chats.create(owner) / find(id, owner) / list(owner) / saveMessages(id, owner, msgs) / rename / delete
+// owner = { organizationId, userId } from requireTeam(); every query is scoped to it
+```
+
+- Config: `src/config/ai.ts` (models per provider, effort, assistant instructions, maxSteps, rate limit, suggestions).
+- Agent: `assistant` in `src/ai/assistant.ts` (`ToolLoopAgent`), typed messages `AssistantUIMessage`.
+- Tools: `src/ai/tools.ts`. Team-scoped tools declare `contextSchema: teamContext` and read `context.organizationId`; the agent fills it in `prepareCall`.
+- Endpoint: `POST /api/chat` body `{ id, message }`. UI: `src/app/(app)/chat/[id]/chat-view.tsx`.
+- AI SDK v7 docs are bundled at `node_modules/ai/docs/`; read them instead of relying on memory (v7 renamed many APIs).
+
 ## Env — `@/env`
 
 ```ts
