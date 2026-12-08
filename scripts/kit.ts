@@ -1,0 +1,261 @@
+/**
+ * The kit CLI — Laravel's `artisan` for this starter.
+ * Run `pnpm kit --help` to see every command.
+ */
+import "dotenv/config";
+import { existsSync } from "node:fs";
+import { appendFile, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { Command } from "commander";
+import { camel, kebab, stubs } from "./stubs";
+
+const root = process.cwd();
+const src = (...p: string[]) => path.join(root, "src", ...p);
+const program = new Command("kit").description("NextKit command line");
+
+async function create(file: string, content: string) {
+  if (existsSync(file)) {
+    console.error(`✖ ${path.relative(root, file)} already exists`);
+    process.exit(1);
+  }
+  await writeFile(file, content);
+  console.log(`✔ created ${path.relative(root, file)}`);
+}
+
+async function appendExport(barrel: string, module: string) {
+  await appendFile(barrel, `export * from "./${module}";\n`);
+  console.log(`✔ exported from ${path.relative(root, barrel)}`);
+}
+
+async function exit(code = 0) {
+  // Close shared connections so the process can end.
+  const g = globalThis as { __kitRedis?: { quit(): Promise<unknown> }; __kitPg?: { end(): Promise<unknown> } };
+  await g.__kitRedis?.quit().catch(() => {});
+  await g.__kitPg?.end().catch(() => {});
+  process.exit(code);
+}
+
+// ─── Generators ──────────────────────────────────────────────────────
+program
+  .command("make:job <name>")
+  .description("Create a queued job in src/jobs")
+  .action(async (name: string) => {
+    await create(src("jobs", `${kebab(name)}.ts`), stubs.job(name));
+    await appendExport(src("jobs", "index.ts"), kebab(name));
+    console.log(`  dispatch it: await ${camel(name)}.dispatch({ ... })`);
+  });
+
+program
+  .command("make:mail <name>")
+  .description("Create a React Email template in src/emails")
+  .action(async (name: string) => {
+    await create(src("emails", `${kebab(name)}.tsx`), stubs.mail(name));
+  });
+
+program
+  .command("make:notification <name>")
+  .description("Create a notification in src/notifications")
+  .action(async (name: string) => {
+    await create(src("notifications", `${kebab(name)}.ts`), stubs.notification(name));
+    await appendExport(src("notifications", "index.ts"), kebab(name));
+    console.log(`  send it: await notify(user, ${camel(name)}, { message: "…" })`);
+  });
+
+program
+  .command("make:event <name>")
+  .description("Add an event to src/events/index.ts")
+  .action(async (name: string) => {
+    await appendFile(src("events", "index.ts"), stubs.event(name));
+    console.log(`✔ added ${camel(name)} to src/events/index.ts`);
+  });
+
+program
+  .command("make:listener <event> <name>")
+  .description("Add a listener for <event> to src/listeners/index.ts")
+  .action(async (event: string, name: string) => {
+    const file = src("listeners", "index.ts");
+    let code = await readFile(file, "utf8");
+    if (!code.includes(camel(event))) {
+      code = code.replace(/from "@\/events";/, (m) => m.replace("} from", `, ${camel(event)} } from`));
+      await writeFile(file, code);
+    }
+    await appendFile(file, stubs.listener(event, name));
+    console.log(`✔ added listener ${camel(name)} for ${camel(event)}`);
+  });
+
+// ─── Queue ───────────────────────────────────────────────────────────
+program
+  .command("queue:failed")
+  .description("List failed jobs")
+  .action(async () => {
+    const { db } = await import("@/db");
+    const { failedJob } = await import("@/db/schema");
+    const { desc } = await import("drizzle-orm");
+    const rows = await db.select().from(failedJob).orderBy(desc(failedJob.failedAt)).limit(50);
+    if (!rows.length) console.log("No failed jobs 🎉");
+    console.table(rows.map((r) => ({ id: r.id, name: r.name, failedAt: r.failedAt, error: r.error.split("\n")[0] })));
+    await exit();
+  });
+
+program
+  .command("queue:retry <id>")
+  .description('Retry a failed job by id, or "all"')
+  .action(async (id: string) => {
+    const { retryFailedJobs } = await import("@/kit/queue/failed");
+    const count = await retryFailedJobs(id === "all" ? undefined : id);
+    console.log(`✔ re-dispatched ${count} job(s)`);
+    await exit();
+  });
+
+program
+  .command("queue:flush")
+  .description("Delete all failed jobs")
+  .action(async () => {
+    const { db } = await import("@/db");
+    const { failedJob } = await import("@/db/schema");
+    await db.delete(failedJob);
+    console.log("✔ failed jobs flushed");
+    await exit();
+  });
+
+// ─── Scheduler ───────────────────────────────────────────────────────
+program
+  .command("schedule:list")
+  .description("List scheduled tasks")
+  .action(async () => {
+    const { schedule, loadSchedule } = await import("@/kit/scheduler");
+    await loadSchedule();
+    console.table(
+      schedule.tasks().map((t) => ({ name: t.name, cron: t.expression, next: t.nextRun()?.toISOString() })),
+    );
+    await exit();
+  });
+
+program
+  .command("schedule:run")
+  .description("Run tasks due this minute (call from cron every minute)")
+  .action(async () => {
+    const { runDueTasks } = await import("@/kit/scheduler");
+    const ran = await runDueTasks();
+    console.log(ran.length ? `✔ ran ${ran.join(", ")}` : "No tasks due.");
+    await exit();
+  });
+
+program
+  .command("schedule:test <name>")
+  .description("Run one scheduled task now, regardless of its schedule")
+  .action(async (name: string) => {
+    const { schedule, loadSchedule } = await import("@/kit/scheduler");
+    await loadSchedule();
+    const task = schedule.tasks().find((t) => t.name === name);
+    if (!task) {
+      console.error(`✖ no task named "${name}"`);
+      await exit(1);
+    }
+    await task!.run();
+    console.log(`✔ ran ${name}`);
+    await exit();
+  });
+
+// ─── Misc ────────────────────────────────────────────────────────────
+program
+  .command("db:seed")
+  .description("Seed the database (src/db/seed.ts)")
+  .action(async () => {
+    const { seed } = await import("@/db/seed");
+    await seed();
+    await exit();
+  });
+
+program
+  .command("user:admin <email>")
+  .description("Grant the site-wide admin role to a user")
+  .action(async (email: string) => {
+    const { db } = await import("@/db");
+    const { user } = await import("@/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const res = await db.update(user).set({ role: "admin" }).where(eq(user.email, email)).returning();
+    console.log(res.length ? `✔ ${email} is now an admin` : `✖ no user with email ${email}`);
+    await exit(res.length ? 0 : 1);
+  });
+
+program
+  .command("mail:test <to>")
+  .description("Send a test email with the configured driver")
+  .action(async (to: string) => {
+    const { mail } = await import("@/kit/mail");
+    const { env } = await import("@/env");
+    await mail.send({ to, subject: `Test email from ${env.APP_NAME}`, text: "It works! 🎉", html: "<p>It works! 🎉</p>" });
+    console.log(`✔ sent via ${env.MAIL_DRIVER}`);
+    await exit();
+  });
+
+program
+  .command("cache:clear")
+  .description("Flush the application cache")
+  .action(async () => {
+    const { cache } = await import("@/kit/cache");
+    await cache.flush();
+    console.log("✔ cache cleared");
+    await exit();
+  });
+
+program
+  .command("storage:setup")
+  .description("Create the S3 bucket and make the public/ prefix readable (STORAGE_DRIVER=s3)")
+  .action(async () => {
+    const { env } = await import("@/env");
+    const { S3Client, CreateBucketCommand, HeadBucketCommand, PutBucketPolicyCommand } = await import(
+      "@aws-sdk/client-s3"
+    );
+    const client = new S3Client({
+      region: env.S3_REGION,
+      endpoint: env.S3_ENDPOINT,
+      forcePathStyle: env.S3_FORCE_PATH_STYLE,
+      credentials: { accessKeyId: env.S3_ACCESS_KEY_ID ?? "", secretAccessKey: env.S3_SECRET_ACCESS_KEY ?? "" },
+    });
+    const Bucket = env.S3_BUCKET;
+    try {
+      await client.send(new HeadBucketCommand({ Bucket }));
+      console.log(`✔ bucket "${Bucket}" exists`);
+    } catch {
+      await client.send(new CreateBucketCommand({ Bucket }));
+      console.log(`✔ created bucket "${Bucket}"`);
+    }
+    await client.send(
+      new PutBucketPolicyCommand({
+        Bucket,
+        Policy: JSON.stringify({
+          Version: "2012-10-17",
+          Statement: [
+            {
+              Effect: "Allow",
+              Principal: { AWS: ["*"] },
+              Action: ["s3:GetObject"],
+              Resource: [`arn:aws:s3:::${Bucket}/public/*`],
+            },
+          ],
+        }),
+      }),
+    );
+    console.log("✔ public/* is publicly readable");
+    await exit();
+  });
+
+program
+  .command("about")
+  .description("Show configured drivers")
+  .action(async () => {
+    const { env } = await import("@/env");
+    console.table({
+      app: env.APP_NAME,
+      url: env.APP_URL,
+      queue: env.QUEUE_DRIVER,
+      cache: env.CACHE_DRIVER,
+      mail: env.MAIL_DRIVER,
+      storage: env.STORAGE_DRIVER,
+      billing: env.STRIPE_SECRET_KEY ? env.BILLING_DRIVER : "disabled",
+    });
+  });
+
+program.parseAsync();
