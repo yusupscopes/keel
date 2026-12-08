@@ -1,0 +1,36 @@
+name: Bug report
+description: Something in Keel doesn't work as documented.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Set QUEUE_DRIVER=redis
+        2. Run pnpm dev:all
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: drivers
+    attributes:
+      label: Drivers
+      description: Paste the output of `pnpm keel about`.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error output
+      render: shell
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "Node 24, pnpm 10, macOS / Docker / Vercel"

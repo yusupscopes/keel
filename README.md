@@ -1,5 +1,8 @@
 # Keel
 
+[![CI](https://github.com/yusupscopes/keel/actions/workflows/ci.yml/badge.svg)](https://github.com/yusupscopes/keel/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A batteries-included Next.js SaaS starter kit, in the spirit of Laravel: the pieces a real product
 needs (storage, mail, notifications, queues, scheduler, cache, billing, teams, admin) come wired
 together behind small, driver-based APIs, so you can swap infrastructure without touching app code.
@@ -74,3 +77,12 @@ pnpm test && pnpm typecheck && pnpm lint
   `vercel.json` calls `/api/cron` for the scheduler.
 
 See `content/docs/deployment.mdx` for details.
+
+## Contributing
+
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you start,
+and report security problems privately as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE). Use Keel for personal and commercial projects.

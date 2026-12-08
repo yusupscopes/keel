@@ -2,6 +2,7 @@
   "name": "keel",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev",
     "dev:all": "pnpm services:up && concurrently -n web,worker -c blue,magenta \"next dev\" \"pnpm worker:dev\"",
