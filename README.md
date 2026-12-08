@@ -30,6 +30,12 @@ BullMQ / QStash · React Email · Tailwind 4 + shadcn/ui · Vitest
 
 Full docs live in `content/docs/` and are served at `/docs` when the app runs.
 
+### Built for AI coding agents
+
+`AGENTS.md` (with `CLAUDE.md` for Claude Code) and the `nextkit` skill in `.claude/skills/` teach
+agents the kit's conventions, generators and definition of done. The docs are also served as
+plain Markdown at `/llms.txt`, `/llms-full.txt` and `/docs/<page>.md`. See `content/docs/ai-agents.mdx`.
+
 ## Quick start
 
 Requires Node.js 20+, pnpm and Docker.

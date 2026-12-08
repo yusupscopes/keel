@@ -1,0 +1,71 @@
+---
+title: AI coding agents
+description: How Claude Code, Cursor, Codex and other agents learn NextKit's conventions, and how to get the best results from them.
+order: 2.5
+---
+
+NextKit ships with instructions for AI coding agents, so an agent builds features the NextKit way
+(jobs, notifications, guards, generators) instead of hand-rolling them. You don't need to set
+anything up: open the repo in your agent and start asking.
+
+## What's included
+
+| File / URL                                   | Who reads it                     | What it's for                                          |
+| -------------------------------------------- | -------------------------------- | ------------------------------------------------------ |
+| `AGENTS.md`                                  | Codex, Cursor, Copilot, Gemini, Claude Code (via `CLAUDE.md`), and most other agents | Short brief: commands, project map, five non-negotiable rules |
+| `CLAUDE.md`                                  | Claude Code                      | Imports `AGENTS.md`                                    |
+| `.claude/skills/nextkit/SKILL.md`            | Claude Code (auto-loaded skill); other agents via the link in `AGENTS.md` | The playbook: where things go, rules, definition of done |
+| `.claude/skills/nextkit/references/api.md`    | Agents, on demand                | Exact signatures of every kit facade                   |
+| `.claude/skills/nextkit/references/recipes.md` | Agents, on demand               | Copy-paste recipes: CRUD feature, queued email, scheduled job, upload, plan gating, tests |
+| `/llms.txt`                                  | Agents and LLMs outside the repo | Index of these docs ([llmstxt.org](https://llmstxt.org) format) |
+| `/llms-full.txt`                             | Agents and LLMs outside the repo | All docs in one Markdown file                          |
+| `/docs/<page>.md`                            | Anyone                           | Any docs page as plain Markdown (see **View as Markdown** at the top of each page) |
+
+The skill loads only when it's relevant, and the reference files load only when the agent needs
+them, so they cost almost no context on unrelated tasks.
+
+## Using it with Claude Code
+
+```bash
+cd your-app
+claude
+```
+
+Claude Code reads `CLAUDE.md` at startup and loads the `nextkit` skill when you ask for a
+NextKit-shaped change. You can also call the skill explicitly with `/nextkit`.
+
+## Using it with other agents
+
+Most agents read `AGENTS.md` automatically. It points them to the skill file and its references.
+If your tool supports "docs" or "context" URLs, add `https://<your-domain>/llms-full.txt`.
+
+## Prompts that work well
+
+Name the battery you want. The agent then knows which recipe to follow:
+
+- "Add a team-scoped **Projects** page with create and delete, gated by the `project` permission, and audit-log both actions."
+- "When a project is created, **queue an email** to the owner using a new `project-created` mail template."
+- "Add a **daily job** at 08:00 Jakarta time that notifies team owners about projects created yesterday."
+- "Let users upload a project logo to **storage** (public, images only, max 2 MB)."
+- "Limit the Free plan to 3 projects using **plan limits** in `src/config/plans.ts`."
+
+## What the agent is told to do
+
+These are the rules from `AGENTS.md` and the skill, so you know what to expect, and what to push back on:
+
+1. **Guard every data access** with `requireUser` / `requireTeam` / `requireAdmin` / `authorize`, and scope queries by `team.id`.
+2. **Use the batteries**: slow work goes in jobs, "when X, also Y" goes in listeners, recurring work in `src/schedule.ts`, files in `storage`.
+3. **Use the generators** (`pnpm kit make:*`), which also register the new file in the right `index.ts`.
+4. **Generate migrations** with `pnpm db:generate`; never edit old migrations or `src/db/schema/auth.ts`.
+5. **Finish with** `pnpm typecheck && pnpm lint && pnpm test` (plus `pnpm build` after touching routes or caching), and update the matching docs page.
+
+## Keeping the agent docs accurate
+
+When you change a kit API, update all three places in the same commit:
+
+- `content/docs/<topic>.mdx`, for humans and for `/llms*.txt`
+- `.claude/skills/nextkit/references/api.md`, for signatures
+- `.claude/skills/nextkit/references/recipes.md`, if a recipe uses the changed API
+
+Adding your own conventions (for example "all money is stored in cents") to `AGENTS.md` is the
+fastest way to teach every agent at once.
