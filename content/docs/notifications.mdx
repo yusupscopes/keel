@@ -1,0 +1,36 @@
+---
+title: Notifications
+description: Send one notification over email and the in-app bell.
+order: 8
+---
+
+```bash
+pnpm kit make:notification invoice-paid
+```
+
+```ts
+// src/notifications/invoice-paid.ts
+import { defineNotification } from "@/kit/notifications";
+
+export const invoicePaid = defineNotification<{ amount: number }>({
+  type: "invoice-paid",
+  via: ["database", "mail"],           // or (user, data) => [...]
+  queue: true,                         // deliver from the worker
+  toDatabase: (user, { amount }) => ({
+    title: "Payment received",
+    body: `We received $${amount}. Thank you!`,
+    actionUrl: "/settings/billing",
+  }),
+  // Optional. Without it, a generic template is built from toDatabase().
+  // toMail: (user, data) => ({ subject: "…", react: <InvoiceEmail … /> }),
+});
+```
+
+```ts
+import { notify } from "@/kit/notifications";
+await notify(user, invoicePaid, { amount: 49 });
+await notify([alice, bob], invoicePaid, { amount: 49 });
+```
+
+The **database** channel stores rows in the `notification` table. They show up in the bell icon and on `/notifications`.
+A scheduled job deletes read notifications after 30 days.

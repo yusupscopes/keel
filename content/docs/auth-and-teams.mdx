@@ -1,0 +1,63 @@
+---
+title: Auth, teams & permissions
+description: Better Auth with organizations, roles, invitations and admin tools.
+order: 4
+---
+
+Authentication is powered by [Better Auth](https://better-auth.com), configured in `src/auth/server.tsx`:
+
+- Email and password, with email verification and password reset
+- GitHub and Google OAuth, enabled automatically when the client ID and secret are set
+- **Teams** (organizations) with invitations and owner/admin/member roles
+- **Site admins** who can ban and impersonate users from `/admin`
+
+Every new user gets a personal team, so team-scoped features always have a home.
+
+## Reading the session (server)
+
+```ts
+import { requireUser, requireTeam, getSession } from "@/auth/session";
+
+const user = await requireUser();               // redirects to /sign-in
+const { user, team, role } = await requireTeam();
+const session = await getSession();             // or null
+```
+
+> With Cache Components, components that read the session must render inside `<Suspense>`.
+> The `(app)` route group already provides one through `loading.tsx`.
+
+## Permissions
+
+Resources and actions are defined in `src/auth/permissions.ts`:
+
+```ts
+export const statement = {
+  ...defaultStatements,
+  project: ["create", "update", "delete"],
+  billing: ["view", "manage"],
+} as const;
+```
+
+Check them on the server:
+
+```ts
+import { can, authorize } from "@/auth/session";
+
+if (await can({ project: ["delete"] })) { /* show button */ }
+await authorize({ billing: ["manage"] }); // throws ForbiddenError
+```
+
+## Client
+
+```ts
+import { authClient } from "@/auth/client";
+await authClient.organization.inviteMember({ email, role: "member" });
+```
+
+## Making someone a site admin
+
+```bash
+pnpm kit user:admin someone@example.com
+```
+
+After changing auth plugins, regenerate the schema with `pnpm auth:generate`, then run `pnpm db:generate && pnpm db:migrate`.

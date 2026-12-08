@@ -1,0 +1,26 @@
+---
+title: Cache & rate limiting
+description: A key-value cache and a fixed-window rate limiter.
+order: 11
+---
+
+```ts
+import { cache } from "@/kit/cache";
+
+await cache.set("key", value, 60);   // ttl in seconds
+await cache.get<MyType>("key");
+await cache.remember("stats", 60, () => computeStats());
+await cache.increment("counter");
+await cache.forget("key");
+```
+
+```ts
+import { rateLimit } from "@/kit/rate-limit";
+
+const { success, remaining, resetAt } = await rateLimit(`invite:${user.id}`, { max: 10, windowSeconds: 3600 });
+if (!success) return { error: "Too many invites, try again later." };
+```
+
+Use `CACHE_DRIVER=redis` in production, so the cache and rate limits are shared across instances.
+
+> For caching rendered UI, use Next.js `"use cache"`. Use this cache for app data, counters and locks.

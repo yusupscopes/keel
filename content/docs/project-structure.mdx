@@ -1,0 +1,33 @@
+---
+title: Project structure
+description: Where things live and which folders are yours to change.
+order: 2
+---
+
+NextKit separates the **framework** (`src/kit`) from **your app code**, much like Laravel separates `vendor/` from `app/`.
+
+```text
+src/
+├─ app/                 Next.js routes (marketing, auth, dashboard, admin, api)
+├─ auth/                Better Auth server/client, RBAC permissions, session helpers
+├─ config/              site.ts (branding), plans.ts (pricing)
+├─ db/                  Drizzle client, schema/, migrations/, seed.ts
+├─ emails/              React Email templates
+├─ events/              Your domain events          ← you write these
+├─ jobs/                Your queued jobs            ← you write these
+├─ listeners/           Event → listener wiring     ← you write these
+├─ notifications/       Your notifications          ← you write these
+├─ schedule.ts          Scheduled tasks             ← you write these
+├─ kit/                 The batteries (queue, mail, storage, cache, events, …)
+└─ env.ts               Typed, validated environment variables
+scripts/
+├─ kit.ts               The `pnpm kit` CLI
+└─ worker.ts            Queue worker + scheduler process
+content/                MDX for /blog and /docs
+```
+
+## Rules of thumb
+
+- **Server-only data access** goes through `@/auth/session` helpers (`requireUser`, `requireTeam`, `authorize`).
+- **Side effects** that can be slow or fail (email, webhooks, external APIs) go in **jobs**.
+- **Cross-cutting reactions** ("when a user registers, also…") go in **listeners**.

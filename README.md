@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NextKit
 
-## Getting Started
+A batteries-included Next.js SaaS starter kit, in the spirit of Laravel: the pieces a real product
+needs (storage, mail, notifications, queues, scheduler, cache, billing, teams, admin) come wired
+together behind small, driver-based APIs, so you can swap infrastructure without touching app code.
 
-First, run the development server:
+## Stack
+
+Next.js 16 (App Router) · React 19 · TypeScript · Postgres + Drizzle · Better Auth · Stripe ·
+BullMQ / QStash · React Email · Tailwind 4 + shadcn/ui · Vitest
+
+## What's included
+
+| Feature            | API                                             | Drivers                          |
+| ------------------ | ----------------------------------------------- | -------------------------------- |
+| File storage       | `storage.put / get / url / temporaryUrl`        | `local`, `s3` (S3, R2, MinIO…)   |
+| Mail               | `mail.send({ to, subject, react })`, `mail.queue` | `log`, `smtp`, `resend`        |
+| Notifications      | `notify(user, invoicePaid, { amount })`       | `database`, `mail` channels      |
+| Queues & jobs      | `defineJob(...)` → `job.dispatch(payload, { delay })` | `sync`, `redis`, `qstash`  |
+| Scheduler          | `schedule.job(...).daily()` in `src/schedule.ts` | worker or `/api/cron`           |
+| Cache              | `cache.remember(key, ttl, fn)`                  | `memory`, `redis`                |
+| Rate limiting      | `rateLimit(key, { max, windowSeconds })`             | cache-backed                     |
+| Events             | `defineEvent` / `listen`, queued listeners      | —                                |
+| Billing            | `billing.checkout / portal`, webhooks           | `stripe` (behind an interface)   |
+| Auth & teams       | email/password, OAuth, verification, reset, orgs, invitations, RBAC | Better Auth |
+| Admin              | users (ban, impersonate), failed jobs, audit log | —                               |
+| Audit log          | `audit.log(...)`                    | —                                |
+| CLI                | `pnpm kit make:job`, `queue:retry`, `schedule:run`… | —                            |
+| Marketing          | landing, pricing, MDX blog + docs, sitemap, OG images | —                          |
+
+Full docs live in `content/docs/` and are served at `/docs` when the app runs.
+
+## Quick start
+
+Requires Node.js 20+, pnpm and Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env
+pnpm setup        # start Postgres/Redis/Mailpit/S3, migrate, seed, create bucket
+pnpm dev          # http://localhost:3000  (admin@example.com / password123)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Use real background workers by setting `QUEUE_DRIVER=redis` and running `pnpm dev:all`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Service | URL                   |
+| ------- | --------------------- |
+| Mailpit | http://localhost:8025 |
+| S3 UI   | http://localhost:9001 (nextkit / nextkit123) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Common commands
 
-## Learn More
+```bash
+pnpm kit about                     # show active drivers
+pnpm kit make:job send-invoice     # also make:mail, make:notification, make:event, make:listener
+pnpm kit queue:failed              # queue:retry <id|all>, queue:flush
+pnpm kit schedule:list
+pnpm db:generate && pnpm db:migrate
+pnpm test && pnpm typecheck && pnpm lint
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Deploy
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Docker / VPS**: `Dockerfile` builds a standalone image; run a second container with
+  `pnpm worker` for queues and the scheduler.
+- **Vercel**: use `QUEUE_DRIVER=qstash`, `STORAGE_DRIVER=s3`, `CACHE_DRIVER=redis` (Upstash);
+  `vercel.json` calls `/api/cron` for the scheduler.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See `content/docs/deployment.mdx` for details.

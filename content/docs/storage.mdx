@@ -1,0 +1,27 @@
+---
+title: File storage
+description: Store files on local disk or any S3-compatible service.
+order: 10
+---
+
+```ts
+import { storage } from "@/kit/storage";
+
+const key = await storage.put("reports/q1.csv", csv);                  // private by default
+const key = await storage.putFile("avatars", file, { visibility: "public" }); // random name
+
+storage.url(key);                     // public URL (public/ keys only)
+await storage.temporaryUrl(key, 300); // signed URL, 5 minutes
+await storage.get(key);               // Buffer | null
+await storage.exists(key);
+await storage.delete(key);
+```
+
+Keys are prefixed with `public/` or `private/` according to their visibility.
+
+| Driver  | Notes |
+| ------- | ----- |
+| `local` | Files go to `./storage/app` and are served by `/api/files/...`. Private files need an HMAC-signed URL. |
+| `s3`    | AWS S3, Cloudflare R2, DigitalOcean Spaces, MinIO, RustFS… Run `pnpm kit storage:setup` to create the bucket and make `public/*` readable. |
+
+For R2, set `S3_REGION=auto`, `S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com` and `S3_PUBLIC_URL` to your public bucket domain.

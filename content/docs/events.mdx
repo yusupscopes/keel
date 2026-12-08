@@ -1,0 +1,27 @@
+---
+title: Events & listeners
+description: Decouple side effects with typed events.
+order: 9
+---
+
+```bash
+pnpm kit make:event order-shipped
+pnpm kit make:listener order-shipped email-customer
+```
+
+```ts
+// src/events/index.ts
+export const orderShipped = defineEvent<{ orderId: string }>("order.shipped");
+
+// src/listeners/index.ts
+listen(orderShipped, async function emailCustomer({ orderId }) { /* inline */ });
+listen(orderShipped, updateAnalytics, { queue: true, name: "analytics" }); // via the queue
+
+// anywhere
+await orderShipped.emit({ orderId });
+```
+
+An inline listener that throws is logged and does not break the caller or the other listeners.
+Queued listeners get the retries and failed-job tracking described in [Queues](/docs/queues).
+
+Built-in events: `userRegistered`, `subscriptionUpdated`, `fileUploaded`.

@@ -1,0 +1,52 @@
+---
+title: Getting started
+description: Install NextKit and run it locally in about five minutes.
+order: 1
+---
+
+## Requirements
+
+- Node.js 20+ and pnpm
+- Docker, which runs Postgres, Redis, Mailpit and S3-compatible storage locally
+
+## Install
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm setup        # start Docker services, migrate, seed, create the S3 bucket
+pnpm dev          # http://localhost:3000
+```
+
+Sign in with the seeded admin account: **admin@example.com / password123**.
+
+## Local services
+
+| Service  | URL                     | Notes                           |
+| -------- | ----------------------- | ------------------------------- |
+| App      | http://localhost:3000   | `pnpm dev`                      |
+| Mailpit  | http://localhost:8025   | Every email sent in dev         |
+| S3 (RustFS) | http://localhost:9001 | nextkit / nextkit123          |
+| Postgres | localhost:5432          | nextkit / nextkit               |
+| Redis    | localhost:6379          |                                 |
+
+If a port is taken, override it in `.env`, e.g. `FORWARD_DB_PORT=5433`, and update `DATABASE_URL` to match.
+
+## Run the worker
+
+Jobs run inline by default (`QUEUE_DRIVER=sync`). To use real background workers:
+
+```bash
+# .env
+QUEUE_DRIVER=redis
+```
+
+```bash
+pnpm dev:all      # next dev + worker side by side
+```
+
+## Next steps
+
+1. Change your branding in `src/config/site.ts` and your pricing in `src/config/plans.ts`.
+2. Add tables in `src/db/schema/`, then run `pnpm db:generate && pnpm db:migrate`.
+3. Generate code with `pnpm kit make:job`, `make:notification` and the other `make:*` commands.

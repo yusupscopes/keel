@@ -1,0 +1,19 @@
+---
+title: Audit log
+description: Record who did what, and when.
+order: 13
+---
+
+```ts
+import { audit } from "@/kit/audit";
+
+await audit.log("project.deleted", {
+  actorId: user.id,
+  organizationId: team.id,
+  subject: { type: "project", id: project.id },
+  metadata: { name: project.name },
+});
+```
+
+`audit.log` never throws. A failure to write the log won't break the action being logged.
+The team dashboard shows recent team activity, and **Admin → Audit log** shows everything.

@@ -1,0 +1,24 @@
+---
+title: Testing
+description: Swap drivers for fakes and test your logic quickly.
+order: 16
+---
+
+```bash
+pnpm test         # vitest
+```
+
+Every facade can swap its driver, which makes fakes trivial:
+
+```ts
+import { mail } from "@/kit/mail";
+import { queue } from "@/kit/queue";
+import { cache, MemoryStore } from "@/kit/cache";
+
+const sent: unknown[] = [];
+mail.use({ send: async (m) => { sent.push(m); return {}; } });
+cache.use(new MemoryStore());
+queue.use({ push: async (job, payload) => { pushed.push({ job: job.name, payload }); return {}; } });
+```
+
+See `tests/` for examples covering the queue, events, cache, rate limiter, scheduler and storage.

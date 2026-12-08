@@ -1,0 +1,34 @@
+---
+title: Mail
+description: React Email templates delivered via SMTP, Resend or the log driver.
+order: 7
+---
+
+```bash
+pnpm kit make:mail order-shipped   # src/emails/order-shipped.tsx
+pnpm email:dev                     # live preview at http://localhost:3001
+```
+
+```tsx
+import { mail } from "@/kit/mail";
+import OrderShippedEmail from "@/emails/order-shipped";
+
+await mail.send({
+  to: user.email,
+  subject: "Your order shipped",
+  react: <OrderShippedEmail name={user.name} />,
+});
+
+// Render now, deliver from the queue:
+await mail.queue({ to, subject, react: <OrderShippedEmail name="Ana" /> });
+```
+
+Plain `html` / `text`, `cc`, `bcc`, `replyTo` and `attachments` are supported.
+
+| Driver   | Config                                       |
+| -------- | -------------------------------------------- |
+| `log`    | Prints to the console (tests, CI)            |
+| `smtp`   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` |
+| `resend` | `RESEND_API_KEY`                             |
+
+Send a test email with `pnpm kit mail:test you@example.com`.

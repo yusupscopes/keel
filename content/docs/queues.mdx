@@ -1,0 +1,63 @@
+---
+title: Queues & jobs
+description: Define a job once and dispatch it to any queue backend.
+order: 5
+---
+
+## Define a job
+
+```bash
+pnpm kit make:job send-invoice
+```
+
+```ts
+// src/jobs/send-invoice.ts
+import { z } from "zod";
+import { defineJob } from "@/kit/queue";
+
+export const sendInvoice = defineJob({
+  name: "send-invoice",
+  schema: z.object({ invoiceId: z.string() }),
+  retries: 5,          // default 3
+  backoff: 30,         // seconds, exponential on redis/qstash
+  async handle({ invoiceId }, { attempt }) {
+    // throw to retry
+  },
+  async failed(payload, error) {
+    // called once after the final attempt fails
+  },
+});
+```
+
+Every job must be exported from `src/jobs/index.ts`. `make:job` adds the export for you.
+
+## Dispatch
+
+```ts
+await sendInvoice.dispatch({ invoiceId });
+await sendInvoice.dispatch({ invoiceId }, { delay: "10m" }); // 30s, 10m, 2h, 1d
+await sendInvoice.dispatchSync({ invoiceId });                // run now, skip the queue
+```
+
+## Drivers
+
+| Driver   | How it runs                                       | Needs                     |
+| -------- | ------------------------------------------------- | ------------------------- |
+| `sync`   | Inline in the current request, with retries        | nothing                   |
+| `redis`  | BullMQ; run `pnpm worker`                          | Redis                     |
+| `qstash` | Upstash calls `POST /api/queue` (signature-checked) | `QSTASH_*` env variables  |
+
+The worker reads `WORKER_QUEUES` (default `default`) and `WORKER_CONCURRENCY` (default 5).
+Pick a queue per job with `queue: "emails"`.
+
+## Failed jobs
+
+Jobs that exhaust their retries are stored in the `failed_job` table.
+
+```bash
+pnpm kit queue:failed
+pnpm kit queue:retry <id|all>
+pnpm kit queue:flush
+```
+
+You can also retry them from **Admin → Failed jobs**.

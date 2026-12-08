@@ -1,0 +1,27 @@
+---
+title: The kit CLI
+description: Generators and maintenance commands, like Laravel's artisan.
+order: 14
+---
+
+```bash
+pnpm kit --help
+```
+
+| Command | What it does |
+| ------- | ------------ |
+| `make:job <name>` | New job in `src/jobs`, exported automatically |
+| `make:mail <name>` | New React Email template |
+| `make:notification <name>` | New notification, exported automatically |
+| `make:event <name>` | Adds an event to `src/events/index.ts` |
+| `make:listener <event> <name>` | Adds a listener to `src/listeners/index.ts` |
+| `queue:failed` / `queue:retry <id\|all>` / `queue:flush` | Manage failed jobs |
+| `schedule:list` / `schedule:run` / `schedule:test <name>` | Inspect and run the scheduler |
+| `db:seed` | Run `src/db/seed.ts` |
+| `user:admin <email>` | Grant the site admin role |
+| `mail:test <to>` | Send a test email |
+| `storage:setup` | Create the S3 bucket and public policy |
+| `cache:clear` | Flush the cache |
+| `about` | Show the active drivers |
+
+Database commands: `pnpm db:generate`, `db:migrate`, `db:push`, `db:studio`.

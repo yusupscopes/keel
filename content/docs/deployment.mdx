@@ -1,0 +1,34 @@
+---
+title: Deployment
+description: Deploy with Docker, to a VPS, or to Vercel.
+order: 15
+---
+
+## Docker / VPS
+
+The `Dockerfile` builds one image that runs both the web server and the worker.
+
+```bash
+docker build -t nextkit .
+docker run --env-file .env -p 3000:3000 nextkit    # web
+docker run --env-file .env nextkit pnpm worker     # worker + scheduler
+docker run --env-file .env nextkit pnpm db:migrate # release step
+```
+
+Run `pnpm db:migrate` as a release step before starting new containers.
+
+Recommended env: `QUEUE_DRIVER=redis`, `CACHE_DRIVER=redis`, `STORAGE_DRIVER=s3`, `MAIL_DRIVER=resend`.
+
+## Vercel
+
+1. Use managed services: Neon/Supabase (Postgres), Upstash (Redis + QStash), R2/S3, Resend.
+2. Set `QUEUE_DRIVER=qstash` and `CACHE_DRIVER=redis`, plus the `QSTASH_*` keys.
+3. `vercel.json` runs `/api/cron` every minute; set `CRON_SECRET`.
+4. Add `pnpm db:migrate` to your build command, or run it from CI.
+
+## Checklist
+
+- [ ] `BETTER_AUTH_SECRET` is a long random string (`openssl rand -base64 32`)
+- [ ] `APP_URL` / `NEXT_PUBLIC_APP_URL` set to your domain
+- [ ] Stripe webhook pointed at `https://your.app/api/webhooks/stripe`
+- [ ] Mail domain verified (SPF/DKIM) with your provider

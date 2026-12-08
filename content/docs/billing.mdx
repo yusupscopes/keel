@@ -1,0 +1,39 @@
+---
+title: Billing
+description: Stripe subscriptions per team, behind a provider interface.
+order: 12
+---
+
+## Setup
+
+1. Create products and prices in Stripe and copy the price IDs to `.env`:
+   `STRIPE_SECRET_KEY`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY`.
+2. Forward webhooks in dev:
+
+```bash
+stripe listen --forward-to localhost:3000/api/webhooks/stripe
+# copy the whsec_… secret into STRIPE_WEBHOOK_SECRET
+```
+
+3. Edit plans and features in `src/config/plans.ts`.
+
+## API
+
+```ts
+import { billing } from "@/kit/billing";
+
+const plan = await billing.plan(team.id);          // → Plan (falls back to free)
+if (await billing.subscribed(team.id)) { … }
+const { url } = await billing.checkout({ organizationId, email, planId: "pro", interval: "monthly" });
+const { url } = await billing.portal(team.id);
+```
+
+Webhooks keep the `subscription` table in sync and emit `subscriptionUpdated`. A listener in `src/listeners/index.ts` uses it to notify the team owners.
+
+## Another provider
+
+Implement the `BillingProvider` interface from `src/kit/billing/types.ts` (Lemon Squeezy, Paddle, Polar…) and register it:
+
+```ts
+billing.use(myPolarProvider());
+```

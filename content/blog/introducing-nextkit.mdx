@@ -1,0 +1,25 @@
+---
+title: Introducing NextKit
+description: A batteries-included Next.js starter inspired by Laravel.
+date: 2026-12-08
+author: NextKit Team
+---
+
+Every SaaS needs the same plumbing before it can ship its first real feature:
+authentication, teams, billing, emails, background jobs, file uploads and an admin panel.
+**NextKit** puts all of that in your repo on day one, with an API you already know if you've used Laravel.
+
+## Laravel ergonomics, TypeScript types
+
+```ts
+await sendInvoice.dispatch({ invoiceId }, { delay: "10m" });
+await notify(user, invoicePaid, { amount: 49 });
+const key = await storage.putFile("avatars", file, { visibility: "public" });
+const stats = await cache.remember("stats", 60, loadStats);
+```
+
+Every battery uses a **driver**, so you can start with zero infrastructure
+(`sync` queue, `memory` cache, `log` mail, `local` storage) and switch to Redis,
+QStash, Resend or S3 later by changing an environment variable.
+
+Read the [docs](/docs) to get started.

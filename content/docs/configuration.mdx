@@ -1,0 +1,34 @@
+---
+title: Configuration & drivers
+description: Every battery is driver-based and configured from .env.
+order: 3
+---
+
+All environment variables are validated by Zod in `src/env.ts`. A typo fails fast at boot with a readable error.
+
+| Battery  | Variable         | Drivers                         | Default  |
+| -------- | ---------------- | ------------------------------- | -------- |
+| Queue    | `QUEUE_DRIVER`   | `sync`, `redis`, `qstash`       | `sync`   |
+| Cache    | `CACHE_DRIVER`   | `memory`, `redis`               | `memory` |
+| Mail     | `MAIL_DRIVER`    | `log`, `smtp`, `resend`         | `log`    |
+| Storage  | `STORAGE_DRIVER` | `local`, `s3`                   | `local`  |
+| Billing  | `BILLING_DRIVER` | `stripe` (+ your own provider)  | `stripe` |
+
+Run `pnpm kit about` to print the active drivers.
+
+## Suggested setups
+
+**Local dev:** `sync` · `memory` · `smtp` (Mailpit) · `local`
+
+**Docker / VPS:** `redis` · `redis` · `resend` or `smtp` · `s3`, plus a `pnpm worker` process
+
+**Vercel / serverless:** `qstash` · `redis` (Upstash) · `resend` · `s3` (R2), plus Vercel Cron on `/api/cron`
+
+## Adding an env variable
+
+Add it to the schema in `src/env.ts`, then import `env` wherever you need it:
+
+```ts
+import { env } from "@/env";
+env.MY_NEW_KEY; // typed
+```

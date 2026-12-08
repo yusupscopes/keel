@@ -1,0 +1,31 @@
+---
+title: Task scheduling
+description: Cron-style scheduled tasks, defined in code.
+order: 6
+---
+
+```ts
+// src/schedule.ts
+import { schedule } from "@/kit/scheduler";
+import { pruneNotifications, sendDigest } from "@/jobs";
+
+schedule.job(pruneNotifications).daily();
+schedule.job(sendDigest).dailyAt("08:00").timezone("Asia/Jakarta");
+schedule.call("sync-rates", async () => { /* ... */ }).everyFifteenMinutes().withoutOverlapping();
+schedule.call("custom", fn).cron("*/10 9-17 * * 1-5");
+```
+
+Frequencies: `everyMinute`, `everyFiveMinutes`, `everyFifteenMinutes`, `hourly`, `daily`, `dailyAt("HH:mm")`, `weekly`, `monthly`, and `cron(expr)` for anything else.
+
+## Running the scheduler
+
+- **Long-running server:** `pnpm worker` checks for due tasks every minute.
+- **Serverless:** call `GET /api/cron` every minute with `Authorization: Bearer $CRON_SECRET`. On Vercel, `vercel.json` already configures this.
+- **System cron:** `* * * * * cd /app && pnpm kit schedule:run`
+
+With `CACHE_DRIVER=redis`, each task runs only once per minute, even with several instances.
+
+```bash
+pnpm kit schedule:list
+pnpm kit schedule:test heartbeat
+```
