@@ -13,6 +13,13 @@ export default async function DocsLayout({ children }: LayoutProps<"/docs">) {
               {d.title}
             </Link>
           ))}
+          <span className="mt-6 mb-2 font-semibold">For AI agents</span>
+          <a href="/llms.txt" className="text-muted-foreground hover:text-foreground py-1 font-mono text-xs">
+            /llms.txt
+          </a>
+          <a href="/llms-full.txt" className="text-muted-foreground hover:text-foreground py-1 font-mono text-xs">
+            /llms-full.txt
+          </a>
         </nav>
       </aside>
       <div className="min-w-0 flex-1">{children}</div>
