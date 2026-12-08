@@ -1,12 +1,12 @@
-# NextKit — agent guide
+# Keel — agent guide
 
-NextKit is a Next.js 16 SaaS starter with Laravel-style batteries (storage, mail, notifications,
+Keel is a Next.js 16 SaaS starter with Laravel-style batteries (storage, mail, notifications,
 queued jobs, scheduler, cache, rate limiting, events, audit log, Stripe billing, AI via the Vercel
-AI SDK and AI Elements, teams + RBAC, admin, `pnpm kit` CLI). Every battery is a facade in `src/kit/` over a driver chosen in `.env`.
+AI SDK and AI Elements, teams + RBAC, admin, `pnpm keel` CLI). Every battery is a facade in `src/kit/` over a driver chosen in `.env`.
 
-**Full playbook:** `.claude/skills/nextkit/SKILL.md` (Claude Code loads it as the `nextkit` skill;
+**Full playbook:** `.claude/skills/keel/SKILL.md` (Claude Code loads it as the `keel` skill;
 other agents should read it before making changes). API signatures are in
-`.claude/skills/nextkit/references/api.md`, and step-by-step recipes in `references/recipes.md`.
+`.claude/skills/keel/references/api.md`, and step-by-step recipes in `references/recipes.md`.
 Human docs are in `content/docs/*.mdx`, served at `/docs`. Plain Markdown is at `/docs/<slug>.md`,
 the index at `/llms.txt`, and everything in one file at `/llms-full.txt`.
 
@@ -18,7 +18,7 @@ pnpm dev:all                              # Docker services + app + queue worker
 pnpm typecheck && pnpm lint && pnpm test  # run before calling any change done
 pnpm build                                # also run after touching routes, layouts or caching
 pnpm db:generate && pnpm db:migrate       # after editing src/db/schema/*
-pnpm kit --help                           # make:job|mail|notification|event|listener, queue:*, schedule:*
+pnpm keel --help                           # make:job|mail|notification|event|listener, queue:*, schedule:*
 ```
 
 ## Map

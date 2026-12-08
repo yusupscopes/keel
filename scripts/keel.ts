@@ -1,6 +1,6 @@
 /**
- * The kit CLI — Laravel's `artisan` for this starter.
- * Run `pnpm kit --help` to see every command.
+ * The keel CLI — Laravel's `artisan` for this starter.
+ * Run `pnpm keel --help` to see every command.
  */
 import "dotenv/config";
 import { existsSync } from "node:fs";
@@ -11,7 +11,7 @@ import { camel, kebab, stubs } from "./stubs";
 
 const root = process.cwd();
 const src = (...p: string[]) => path.join(root, "src", ...p);
-const program = new Command("kit").description("NextKit command line");
+const program = new Command("keel").description("Keel command line");
 
 async function create(file: string, content: string) {
   if (existsSync(file)) {

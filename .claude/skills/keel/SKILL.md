@@ -1,13 +1,13 @@
 ---
-name: nextkit
-description: How to build features in this NextKit codebase (Next.js 16 SaaS starter with Laravel-style batteries). Use for ANY change in this repo: adding pages, server actions, database tables, background jobs, emails, notifications, events/listeners, scheduled tasks, file uploads, caching, rate limits, permissions/RBAC, billing, AI/LLM features (AI SDK, agents, tools, chat UI with AI Elements), env vars, admin screens, docs, or tests. Also use when asked "how do I … in NextKit", to run `pnpm kit` commands, or to debug queues, mail, storage or the worker.
+name: keel
+description: How to build features in this Keel codebase (Next.js 16 SaaS starter with Laravel-style batteries). Use for ANY change in this repo: adding pages, server actions, database tables, background jobs, emails, notifications, events/listeners, scheduled tasks, file uploads, caching, rate limits, permissions/RBAC, billing, AI/LLM features (AI SDK, agents, tools, chat UI with AI Elements), env vars, admin screens, docs, or tests. Also use when asked "how do I … in Keel", to run `pnpm keel` commands, or to debug queues, mail, storage or the worker.
 ---
 
-# NextKit
+# Keel
 
-NextKit is a Next.js 16 (App Router, React 19, TypeScript) SaaS starter kit with **Laravel-style
+Keel is a Next.js 16 (App Router, React 19, TypeScript) SaaS starter kit with **Laravel-style
 batteries**: storage, mail, notifications, queued jobs, scheduler, cache, rate limiting, events,
-audit log, billing, AI (Vercel AI SDK + AI Elements), teams + RBAC, admin, and a `pnpm kit` CLI. Every battery is a small facade
+audit log, billing, AI (Vercel AI SDK + AI Elements), teams + RBAC, admin, and a `pnpm keel` CLI. Every battery is a small facade
 over a swappable driver chosen in `.env`.
 
 Think "Laravel, but Next.js": `src/kit/` is the framework (like `vendor/`); everything else under
@@ -23,7 +23,7 @@ Think "Laravel, but Next.js": `src/kit/` is the framework (like `vendor/`); ever
    "When X happens also do Y" → event + listener. Recurring work → `src/schedule.ts`. Uploads →
    `storage`. Counters/locks/throttling → `cache` / `rateLimit`. Who-did-what → `audit.log`.
 3. **Prefer the generators** — they write the file *and* register it:
-   `pnpm kit make:job|make:mail|make:notification|make:event|make:listener`.
+   `pnpm keel make:job|make:mail|make:notification|make:event|make:listener`.
 4. **Read the matching doc** in `content/docs/<topic>.mdx` (also served at `/docs/<topic>` and
    `/docs/<topic>.md`) before using a battery you haven't used yet in this session.
 
@@ -35,9 +35,9 @@ Think "Laravel, but Next.js": `src/kit/` is the framework (like `vendor/`); ever
 | Add a marketing/public page               | `src/app/(marketing)/<route>/page.tsx`            | —                       |
 | Mutate data from a form/button            | `"use server"` action in `src/app/(app)/<route>/actions.ts` | `auth-and-teams` |
 | Add a DB table                            | new file `src/db/schema/<name>.ts`, re-export from `src/db/schema/index.ts`, then `pnpm db:generate && pnpm db:migrate` | `project-structure` |
-| Run work in the background / with retries | `pnpm kit make:job <name>` → `src/jobs/`          | `queues`                |
-| Send an email                             | `pnpm kit make:mail <name>` → `src/emails/` + `mail.send/queue` | `mail`    |
-| Tell a user something (bell + email)      | `pnpm kit make:notification <name>` → `notify()`  | `notifications`         |
+| Run work in the background / with retries | `pnpm keel make:job <name>` → `src/jobs/`          | `queues`                |
+| Send an email                             | `pnpm keel make:mail <name>` → `src/emails/` + `mail.send/queue` | `mail`    |
+| Tell a user something (bell + email)      | `pnpm keel make:notification <name>` → `notify()`  | `notifications`         |
 | React to something happening              | `make:event` + `make:listener` → `src/events`, `src/listeners` | `events`   |
 | Run something on a schedule               | `src/schedule.ts`                                 | `scheduler`             |
 | Store/serve files                         | `storage` from `@/kit/storage`                    | `storage`               |
@@ -104,11 +104,11 @@ see [references/recipes.md](references/recipes.md).
 pnpm dev                # app on :3000 (QUEUE_DRIVER=sync runs jobs inline)
 pnpm dev:all            # Docker services + app + worker (use with QUEUE_DRIVER=redis)
 pnpm worker             # queue worker + scheduler
-pnpm kit about          # print active drivers
-pnpm kit --help         # all CLI commands
+pnpm keel about          # print active drivers
+pnpm keel --help         # all CLI commands
 pnpm db:generate && pnpm db:migrate   # after schema changes
-pnpm kit queue:failed | queue:retry <id|all> | schedule:list | schedule:test <name>
-pnpm kit mail:test you@example.com
+pnpm keel queue:failed | queue:retry <id|all> | schedule:list | schedule:test <name>
+pnpm keel mail:test you@example.com
 ```
 
 Local services (`pnpm services:up`): Postgres, Redis, Mailpit (web UI :8025), S3/RustFS (console

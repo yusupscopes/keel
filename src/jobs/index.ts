@@ -1,6 +1,6 @@
 /**
  * Every job must be exported here so queue workers can find it by name.
- * `pnpm kit make:job <name>` appends to this file automatically.
+ * `pnpm keel make:job <name>` appends to this file automatically.
  */
 export * from "./send-welcome-email";
 export * from "./prune-notifications";

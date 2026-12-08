@@ -9,10 +9,10 @@ order: 15
 The `Dockerfile` builds one image that runs both the web server and the worker.
 
 ```bash
-docker build -t nextkit .
-docker run --env-file .env -p 3000:3000 nextkit    # web
-docker run --env-file .env nextkit pnpm worker     # worker + scheduler
-docker run --env-file .env nextkit pnpm db:migrate # release step
+docker build -t keel .
+docker run --env-file .env -p 3000:3000 keel    # web
+docker run --env-file .env keel pnpm worker     # worker + scheduler
+docker run --env-file .env keel pnpm db:migrate # release step
 ```
 
 Run `pnpm db:migrate` as a release step before starting new containers.

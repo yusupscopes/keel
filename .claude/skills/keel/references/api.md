@@ -1,4 +1,4 @@
-# NextKit API cheat sheet
+# Keel API cheat sheet
 
 Exact signatures of the kit facades. Source of truth is `src/kit/**`; if this file and the source
 disagree, trust the source and fix this file.
@@ -50,7 +50,7 @@ queue.use(driver)             // tests: { push: async (job, payload, opts) => ({
 ```
 
 Drivers (`QUEUE_DRIVER`): `sync` (inline), `redis` (BullMQ + `pnpm worker`), `qstash` (POST `/api/queue`).
-Failed jobs go to the `failed_job` table: `pnpm kit queue:failed`, `queue:retry <id|all>`, `queue:flush`, or `/admin/jobs`.
+Failed jobs go to the `failed_job` table: `pnpm keel queue:failed`, `queue:retry <id|all>`, `queue:flush`, or `/admin/jobs`.
 
 ## Mail — `@/kit/mail`
 
@@ -100,7 +100,7 @@ schedule.call("name", async () => {})  // runs a function when due
   .withoutOverlapping()
 ```
 
-It runs inside `pnpm worker`, from `GET /api/cron` (with `Authorization: Bearer $CRON_SECRET`), or from `pnpm kit schedule:run`.
+It runs inside `pnpm worker`, from `GET /api/cron` (with `Authorization: Bearer $CRON_SECRET`), or from `pnpm keel schedule:run`.
 
 ## Storage — `@/kit/storage`
 

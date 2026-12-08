@@ -1,4 +1,4 @@
-# NextKit recipes
+# Keel recipes
 
 Copy-paste starting points that follow the codebase conventions. Replace `project`/`Project`
 with your resource. Each recipe ends with what to run to verify it.
@@ -174,9 +174,9 @@ items in `src/components/app/nav.tsx`, and import the icon from `lucide-react`.
 ## 2. Send an email in the background when something happens
 
 ```bash
-pnpm kit make:mail project-created         # src/emails/project-created.tsx
-pnpm kit make:event project-created        # appends projectCreated to src/events/index.ts
-pnpm kit make:listener project-created email-owner
+pnpm keel make:mail project-created         # src/emails/project-created.tsx
+pnpm keel make:event project-created        # appends projectCreated to src/events/index.ts
+pnpm keel make:listener project-created email-owner
 ```
 
 Set the event payload type to ids only, e.g. `defineEvent<{ projectId: string; userId: string }>("project.created")`. Then:
@@ -204,7 +204,7 @@ run `pnpm dev:all` and watch the worker log.
 ## 3. Notify a user (bell and/or email)
 
 ```bash
-pnpm kit make:notification project-shared
+pnpm keel make:notification project-shared
 ```
 
 ```ts
@@ -226,7 +226,7 @@ await notify({ id: u.id, email: u.email, name: u.name }, projectShared, { projec
 ## 4. A scheduled job (daily digest)
 
 ```bash
-pnpm kit make:job send-daily-digest
+pnpm keel make:job send-daily-digest
 ```
 
 ```ts
@@ -235,7 +235,7 @@ import { sendDailyDigest } from "@/jobs";
 schedule.job(sendDailyDigest, {}).dailyAt("08:00").timezone("Asia/Jakarta").withoutOverlapping();
 ```
 
-**Verify**: run `pnpm kit schedule:list`, then `pnpm kit schedule:test send-daily-digest`.
+**Verify**: run `pnpm keel schedule:list`, then `pnpm keel schedule:test send-daily-digest`.
 
 ## 5. Upload a file (e.g. a project logo)
 
@@ -294,7 +294,7 @@ Tests run with `MAIL_DRIVER=log`, `QUEUE_DRIVER=sync`, `CACHE_DRIVER=memory` and
 ## 9. AI: structured output in a job
 
 ```ts
-// src/jobs/summarize-ticket.ts  (pnpm kit make:job summarize-ticket)
+// src/jobs/summarize-ticket.ts  (pnpm keel make:job summarize-ticket)
 export const summarizeTicket = defineJob({
   name: "summarize-ticket",
   schema: z.object({ ticketId: z.string(), organizationId: z.string() }),

@@ -22,6 +22,6 @@ Keys are prefixed with `public/` or `private/` according to their visibility.
 | Driver  | Notes |
 | ------- | ----- |
 | `local` | Files go to `./storage/app` and are served by `/api/files/...`. Private files need an HMAC-signed URL. |
-| `s3`    | AWS S3, Cloudflare R2, DigitalOcean Spaces, MinIO, RustFS… Run `pnpm kit storage:setup` to create the bucket and make `public/*` readable. |
+| `s3`    | AWS S3, Cloudflare R2, DigitalOcean Spaces, MinIO, RustFS… Run `pnpm keel storage:setup` to create the bucket and make `public/*` readable. |
 
 For R2, set `S3_REGION=auto`, `S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com` and `S3_PUBLIC_URL` to your public bucket domain.

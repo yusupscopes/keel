@@ -3,7 +3,7 @@ import { pruneNotifications } from "@/jobs";
 
 /**
  * Scheduled tasks. Runs inside `pnpm worker`, or via GET /api/cron every minute.
- * List them with `pnpm kit schedule:list`.
+ * List them with `pnpm keel schedule:list`.
  */
 schedule.job(pruneNotifications).daily();
 

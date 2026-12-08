@@ -5,7 +5,7 @@ order: 7
 ---
 
 ```bash
-pnpm kit make:mail order-shipped   # src/emails/order-shipped.tsx
+pnpm keel make:mail order-shipped   # src/emails/order-shipped.tsx
 pnpm email:dev                     # live preview at http://localhost:3001
 ```
 
@@ -31,4 +31,4 @@ Plain `html` / `text`, `cc`, `bcc`, `replyTo` and `attachments` are supported.
 | `smtp`   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` |
 | `resend` | `RESEND_API_KEY`                             |
 
-Send a test email with `pnpm kit mail:test you@example.com`.
+Send a test email with `pnpm keel mail:test you@example.com`.

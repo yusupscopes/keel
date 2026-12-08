@@ -21,11 +21,11 @@ Frequencies: `everyMinute`, `everyFiveMinutes`, `everyFifteenMinutes`, `hourly`,
 
 - **Long-running server:** `pnpm worker` checks for due tasks every minute.
 - **Serverless:** call `GET /api/cron` every minute with `Authorization: Bearer $CRON_SECRET`. On Vercel, `vercel.json` already configures this.
-- **System cron:** `* * * * * cd /app && pnpm kit schedule:run`
+- **System cron:** `* * * * * cd /app && pnpm keel schedule:run`
 
 With `CACHE_DRIVER=redis`, each task runs only once per minute, even with several instances.
 
 ```bash
-pnpm kit schedule:list
-pnpm kit schedule:test heartbeat
+pnpm keel schedule:list
+pnpm keel schedule:test heartbeat
 ```

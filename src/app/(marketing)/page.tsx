@@ -31,7 +31,7 @@ const features = [
   { icon: RadioIcon, title: "Events", body: "Typed events and listeners. Run listeners inline or in the queue." },
   { icon: GaugeIcon, title: "Cache & rate limit", body: "cache.remember() and rateLimit() on memory or Redis." },
   { icon: ScrollTextIcon, title: "Audit log", body: "audit.log() for every important action. Browse it in the admin panel." },
-  { icon: TerminalIcon, title: "kit CLI", body: "pnpm kit make:job, make:notification, queue:retry, schedule:list, db:seed and more." },
+  { icon: TerminalIcon, title: "keel CLI", body: "pnpm keel make:job, make:notification, queue:retry, schedule:list, db:seed and more." },
 ];
 
 const faqs = [

@@ -57,7 +57,7 @@ await authClient.organization.inviteMember({ email, role: "member" });
 ## Making someone a site admin
 
 ```bash
-pnpm kit user:admin someone@example.com
+pnpm keel user:admin someone@example.com
 ```
 
 After changing auth plugins, regenerate the schema with `pnpm auth:generate`, then run `pnpm db:generate && pnpm db:migrate`.

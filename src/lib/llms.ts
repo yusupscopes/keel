@@ -23,7 +23,7 @@ export async function llmsIndex() {
 
 ${site.name} is a Next.js 16 SaaS starter with Laravel-style batteries. Each battery is a facade in
 \`src/kit/\` over a driver chosen in \`.env\`. Coding agents working inside the repository should
-read \`AGENTS.md\` and \`.claude/skills/nextkit/SKILL.md\` first.
+read \`AGENTS.md\` and \`.claude/skills/keel/SKILL.md\` first.
 
 ## Docs
 

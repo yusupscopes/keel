@@ -7,6 +7,6 @@ export default defineConfig({
   dialect: "postgresql",
   casing: "snake_case",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgres://nextkit:nextkit@localhost:5432/nextkit",
+    url: process.env.DATABASE_URL ?? "postgres://keel:keel@localhost:5432/keel",
   },
 });

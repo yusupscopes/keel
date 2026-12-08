@@ -12,7 +12,7 @@ import {
 } from "@react-email/components";
 import type { ReactNode } from "react";
 
-const appName = process.env.APP_NAME ?? "NextKit";
+const appName = process.env.APP_NAME ?? "Keel";
 
 /** Shared email shell. Every template in src/emails wraps itself in this. */
 export function EmailLayout({

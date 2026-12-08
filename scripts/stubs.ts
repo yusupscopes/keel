@@ -1,4 +1,4 @@
-/** Code templates used by `pnpm kit make:*`. */
+/** Code templates used by `pnpm keel make:*`. */
 export const camel = (s: string) => s.replace(/[-_\s]+(.)?/g, (_, c) => (c ? c.toUpperCase() : "")).replace(/^./, (c) => c.toLowerCase());
 export const pascal = (s: string) => camel(s).replace(/^./, (c) => c.toUpperCase());
 export const kebab = (s: string) =>

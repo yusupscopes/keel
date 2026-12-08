@@ -7,7 +7,7 @@ order: 5
 ## Define a job
 
 ```bash
-pnpm kit make:job send-invoice
+pnpm keel make:job send-invoice
 ```
 
 ```ts
@@ -55,9 +55,9 @@ Pick a queue per job with `queue: "emails"`.
 Jobs that exhaust their retries are stored in the `failed_job` table.
 
 ```bash
-pnpm kit queue:failed
-pnpm kit queue:retry <id|all>
-pnpm kit queue:flush
+pnpm keel queue:failed
+pnpm keel queue:retry <id|all>
+pnpm keel queue:flush
 ```
 
 You can also retry them from **Admin → Failed jobs**.

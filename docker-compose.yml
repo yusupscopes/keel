@@ -4,13 +4,13 @@ services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: nextkit
-      POSTGRES_PASSWORD: nextkit
-      POSTGRES_DB: nextkit
+      POSTGRES_USER: keel
+      POSTGRES_PASSWORD: keel
+      POSTGRES_DB: keel
     ports: ["127.0.0.1:${FORWARD_DB_PORT:-5432}:5432"]
     volumes: [postgres:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nextkit"]
+      test: ["CMD-SHELL", "pg_isready -U keel"]
       interval: 5s
       retries: 10
 
@@ -25,12 +25,12 @@ services:
     ports: ["127.0.0.1:${FORWARD_MAILPIT_PORT:-1025}:1025", "127.0.0.1:${FORWARD_MAILPIT_DASHBOARD_PORT:-8025}:8025"]
 
   # S3-compatible storage (RustFS, MinIO-compatible): console at http://localhost:9001
-  # Login: nextkit / nextkit123. Create the bucket with: pnpm kit storage:setup
+  # Login: keel / keelsecret. Create the bucket with: pnpm keel storage:setup
   s3:
     image: rustfs/rustfs:latest
     environment:
-      RUSTFS_ACCESS_KEY: nextkit
-      RUSTFS_SECRET_KEY: nextkit123
+      RUSTFS_ACCESS_KEY: keel
+      RUSTFS_SECRET_KEY: keelsecret
       RUSTFS_CONSOLE_ENABLE: "true"
     ports: ["127.0.0.1:${FORWARD_S3_PORT:-9000}:9000", "127.0.0.1:${FORWARD_S3_CONSOLE_PORT:-9001}:9001"]
     volumes: [s3:/data]

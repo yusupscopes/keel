@@ -1,4 +1,4 @@
-# NextKit
+# Keel
 
 A batteries-included Next.js SaaS starter kit, in the spirit of Laravel: the pieces a real product
 needs (storage, mail, notifications, queues, scheduler, cache, billing, teams, admin) come wired
@@ -26,14 +26,14 @@ BullMQ / QStash · Vercel AI SDK + AI Elements · React Email · Tailwind 4 + sh
 | Auth & teams       | email/password, OAuth, verification, reset, orgs, invitations, RBAC | Better Auth |
 | Admin              | users (ban, impersonate), failed jobs, audit log | —                               |
 | Audit log          | `audit.log(...)`                    | —                                |
-| CLI                | `pnpm kit make:job`, `queue:retry`, `schedule:run`… | —                            |
+| CLI                | `pnpm keel make:job`, `queue:retry`, `schedule:run`… | —                            |
 | Marketing          | landing, pricing, MDX blog + docs, sitemap, OG images | —                          |
 
 Full docs live in `content/docs/` and are served at `/docs` when the app runs.
 
 ### Built for AI coding agents
 
-`AGENTS.md` (with `CLAUDE.md` for Claude Code) and the `nextkit` skill in `.claude/skills/` teach
+`AGENTS.md` (with `CLAUDE.md` for Claude Code) and the `keel` skill in `.claude/skills/` teach
 agents the kit's conventions, generators and definition of done. The docs are also served as
 plain Markdown at `/llms.txt`, `/llms-full.txt` and `/docs/<page>.md`. See `content/docs/ai-agents.mdx`.
 
@@ -53,15 +53,15 @@ Use real background workers by setting `QUEUE_DRIVER=redis` and running `pnpm de
 | Service | URL                   |
 | ------- | --------------------- |
 | Mailpit | http://localhost:8025 |
-| S3 UI   | http://localhost:9001 (nextkit / nextkit123) |
+| S3 UI   | http://localhost:9001 (keel / keelsecret) |
 
 ## Common commands
 
 ```bash
-pnpm kit about                     # show active drivers
-pnpm kit make:job send-invoice     # also make:mail, make:notification, make:event, make:listener
-pnpm kit queue:failed              # queue:retry <id|all>, queue:flush
-pnpm kit schedule:list
+pnpm keel about                     # show active drivers
+pnpm keel make:job send-invoice     # also make:mail, make:notification, make:event, make:listener
+pnpm keel queue:failed              # queue:retry <id|all>, queue:flush
+pnpm keel schedule:list
 pnpm db:generate && pnpm db:migrate
 pnpm test && pnpm typecheck && pnpm lint
 ```

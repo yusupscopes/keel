@@ -7,7 +7,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     rules: {
-      // Allow intentionally unused args/vars when prefixed with "_" (used by `pnpm kit make:*` stubs).
+      // Allow intentionally unused args/vars when prefixed with "_" (used by `pnpm keel make:*` stubs).
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
     },
   },

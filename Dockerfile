@@ -1,6 +1,6 @@
 # One image for both processes:
-#   web:    docker run … nextkit                (pnpm start)
-#   worker: docker run … nextkit pnpm worker
+#   web:    docker run … keel                (pnpm start)
+#   worker: docker run … keel pnpm worker
 FROM node:24-alpine AS base
 RUN corepack enable
 WORKDIR /app

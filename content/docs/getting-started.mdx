@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install NextKit and run it locally in about five minutes.
+description: Install Keel and run it locally in about five minutes.
 order: 1
 ---
 
@@ -26,8 +26,8 @@ Sign in with the seeded admin account: **admin@example.com / password123**.
 | -------- | ----------------------- | ------------------------------- |
 | App      | http://localhost:3000   | `pnpm dev`                      |
 | Mailpit  | http://localhost:8025   | Every email sent in dev         |
-| S3 (RustFS) | http://localhost:9001 | nextkit / nextkit123          |
-| Postgres | localhost:5432          | nextkit / nextkit               |
+| S3 (RustFS) | http://localhost:9001 | keel / keelsecret          |
+| Postgres | localhost:5432          | keel / keel               |
 | Redis    | localhost:6379          |                                 |
 
 If a port is taken, override it in `.env`, e.g. `FORWARD_DB_PORT=5433`, and update `DATABASE_URL` to match.
@@ -49,4 +49,4 @@ pnpm dev:all      # next dev + worker side by side
 
 1. Change your branding in `src/config/site.ts` and your pricing in `src/config/plans.ts`.
 2. Add tables in `src/db/schema/`, then run `pnpm db:generate && pnpm db:migrate`.
-3. Generate code with `pnpm kit make:job`, `make:notification` and the other `make:*` commands.
+3. Generate code with `pnpm keel make:job`, `make:notification` and the other `make:*` commands.
