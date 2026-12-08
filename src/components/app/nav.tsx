@@ -9,6 +9,7 @@ import {
   FolderIcon,
   LayoutDashboardIcon,
   ShieldIcon,
+  SparklesIcon,
   UserIcon,
   UsersIcon,
   type LucideIcon,
@@ -21,6 +22,7 @@ const appNav: { title?: string; items: Item[] }[] = [
   {
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
+      { href: "/chat", label: "Assistant", icon: SparklesIcon },
       { href: "/files", label: "Files", icon: FolderIcon },
       { href: "/notifications", label: "Notifications", icon: BellIcon },
     ],

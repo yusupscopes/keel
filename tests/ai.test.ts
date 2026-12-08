@@ -69,3 +69,21 @@ describe("ai.text / ai.object", () => {
     expect(inserted).toHaveLength(0); // no usage context → not metered
   });
 });
+
+describe("assistant agent", () => {
+  it("adds user context to the instructions and runs tools in a loop", async () => {
+    const { model, prompts } = fakeModel([{ tool: "currentTime", input: { timeZone: "Asia/Jakarta" } }, { text: "It is noon." }]);
+    ai.use(() => model);
+    const { assistant } = await import("@/ai/assistant");
+    const result = await assistant.generate({
+      prompt: "What time is it in Jakarta?",
+      options: { organizationId: "org_1", userId: "u_1", userName: "Ana", teamName: "Acme" },
+    });
+    expect(result.text).toBe("It is noon.");
+    expect(result.steps).toHaveLength(2);
+    expect(JSON.stringify(prompts[0])).toContain('You are talking to Ana, a member of the team \\"Acme\\"');
+    const toolResult = result.steps[0].toolResults[0];
+    expect(toolResult?.toolName).toBe("currentTime");
+    expect(JSON.stringify(toolResult?.output)).toContain("Jakarta");
+  });
+});

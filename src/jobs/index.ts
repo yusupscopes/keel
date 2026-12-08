@@ -4,3 +4,4 @@
  */
 export * from "./send-welcome-email";
 export * from "./prune-notifications";
+export * from "./generate-chat-title";

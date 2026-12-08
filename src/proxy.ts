@@ -5,7 +5,7 @@ import { getSessionCookie } from "better-auth/cookies";
  * Optimistic auth check: bounce signed-out users away from app pages early.
  * Real authorization happens in pages/actions via @/auth/session.
  */
-const protectedPrefixes = ["/accept-invitation", "/dashboard", "/settings", "/notifications", "/files", "/admin", "/onboarding"];
+const protectedPrefixes = ["/accept-invitation", "/dashboard", "/chat", "/settings", "/notifications", "/files", "/admin", "/onboarding"];
 const authPages = ["/sign-in", "/sign-up"];
 
 export function proxy(request: NextRequest) {
