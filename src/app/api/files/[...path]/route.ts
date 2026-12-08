@@ -17,7 +17,13 @@ const types: Record<string, string> = {
 
 /** Serves files for STORAGE_DRIVER=local. Private files need a signed URL. */
 export async function GET(request: Request, { params }: RouteContext<"/api/files/[...path]">) {
-  const key = (await params).path.join("/");
+  const segments = (await params).path;
+  // Segments are already URL-decoded, so "..%2f" arrives as "../". Reject anything that could
+  // escape the "public/" prefix before the visibility check below.
+  if (segments.some((s) => s === "" || s === "." || s === ".." || /[\\/\0]/.test(s))) {
+    return new Response("Bad request", { status: 400 });
+  }
+  const key = segments.join("/");
   if (!key.startsWith("public/")) {
     const url = new URL(request.url);
     const ok = verify(key, Number(url.searchParams.get("expires")), url.searchParams.get("signature") ?? "");

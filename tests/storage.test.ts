@@ -42,3 +42,34 @@ describe("storage (local)", () => {
     expect(verify("k", past, sign("k", past))).toBe(false);
   });
 });
+
+describe("file route (local driver)", () => {
+  storage.use(localDriver());
+  const dir = `route-${Date.now()}`;
+  afterAll(async () => {
+    await rm(path.join(process.cwd(), "storage", "app", "private", dir), { recursive: true, force: true });
+  });
+
+  async function get(segments: string[], query = "") {
+    const { GET } = await import("@/app/api/files/[...path]/route");
+    const req = new Request(`http://localhost/api/files/${segments.join("/")}${query}`);
+    return GET(req, { params: Promise.resolve({ path: segments }) });
+  }
+
+  it("refuses to escape public/ into private files without a signature", async () => {
+    const key = await storage.put(`${dir}/secret.txt`, "top secret");
+    expect(key).toBe(`private/${dir}/secret.txt`);
+    // "public/..%2fprivate/..." decodes to a single segment containing "../"
+    expect((await get(["public", `../private/${dir}`, "secret.txt"])).status).toBe(400);
+    expect((await get(["public", "..", "private", dir, "secret.txt"])).status).toBe(400);
+    expect((await get(["private", dir, "secret.txt"])).status).toBe(403);
+  });
+
+  it("serves private files with a valid signature", async () => {
+    const key = await storage.put(`${dir}/ok.txt`, "hello");
+    const url = new URL(await storage.temporaryUrl(key), "http://localhost");
+    const res = await get(key.split("/"), url.search);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("hello");
+  });
+});
