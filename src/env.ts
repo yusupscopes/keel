@@ -57,6 +57,14 @@ const schema = z.object({
   STRIPE_PRICE_PRO_YEARLY: z.string().optional(),
 
   CRON_SECRET: z.string().optional(),
+
+  // AI (Vercel AI SDK). Models per provider live in src/config/ai.ts.
+  AI_PROVIDER: z.enum(["fake", "anthropic", "openai", "gateway"]).default("fake"),
+  AI_MODEL: z.string().optional(), // overrides the "default" model alias
+  AI_MODEL_FAST: z.string().optional(), // overrides the "fast" model alias
+  ANTHROPIC_API_KEY: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional(),
+  AI_GATEWAY_API_KEY: z.string().optional(),
 });
 
 // Treat empty strings in .env as "not set" so defaults/optionals apply.

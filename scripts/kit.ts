@@ -260,6 +260,7 @@ program
       mail: env.MAIL_DRIVER,
       storage: env.STORAGE_DRIVER,
       billing: env.STRIPE_SECRET_KEY ? env.BILLING_DRIVER : "disabled",
+      ai: env.AI_PROVIDER,
     });
   });
 

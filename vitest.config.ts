@@ -6,6 +6,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.{ts,tsx}"],
-    env: { MAIL_DRIVER: "log", QUEUE_DRIVER: "sync", CACHE_DRIVER: "memory", STORAGE_DRIVER: "local" },
+    env: { MAIL_DRIVER: "log", QUEUE_DRIVER: "sync", CACHE_DRIVER: "memory", STORAGE_DRIVER: "local", AI_PROVIDER: "anthropic" },
   },
 });

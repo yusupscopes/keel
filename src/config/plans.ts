@@ -12,7 +12,7 @@ export type Plan = {
   price: { monthly: number; yearly: number };
   priceIds?: Partial<Record<Interval, string | undefined>>;
   features: string[];
-  limits: { members: number; storageMb: number };
+  limits: { members: number; storageMb: number; aiTokensPerMonth: number };
   highlighted?: boolean;
 };
 
@@ -22,8 +22,8 @@ export const plans: Plan[] = [
     name: "Free",
     description: "For side projects and trying things out.",
     price: { monthly: 0, yearly: 0 },
-    features: ["Up to 2 team members", "100 MB storage", "Community support"],
-    limits: { members: 2, storageMb: 100 },
+    features: ["Up to 2 team members", "100 MB storage", "100K AI tokens / month", "Community support"],
+    limits: { members: 2, storageMb: 100, aiTokensPerMonth: 100_000 },
   },
   {
     id: "pro",
@@ -34,8 +34,8 @@ export const plans: Plan[] = [
       monthly: process.env.STRIPE_PRICE_PRO_MONTHLY,
       yearly: process.env.STRIPE_PRICE_PRO_YEARLY,
     },
-    features: ["Unlimited team members", "10 GB storage", "Priority email support", "Audit log"],
-    limits: { members: Infinity, storageMb: 10_000 },
+    features: ["Unlimited team members", "10 GB storage", "5M AI tokens / month", "Priority email support", "Audit log"],
+    limits: { members: Infinity, storageMb: 10_000, aiTokensPerMonth: 5_000_000 },
     highlighted: true,
   },
 ];
