@@ -17,7 +17,7 @@ export const ${camel(name)} = defineJob({
     // id: z.string(),
   }),
   retries: 3,
-  async handle(payload, { attempt }) {
+  async handle(_payload, _ctx) {
     // Do the work here. Throw to retry.
   },
 });
@@ -55,7 +55,7 @@ export const ${camel(name)} = defineNotification<{ message: string }>({
     `\nexport const ${camel(name)} = defineEvent<{ id: string }>("${kebab(name).replace(/-/g, ".")}");\n`,
 
   listener: (event: string, name: string) => `
-listen(${camel(event)}, async function ${camel(name)}(payload) {
+listen(${camel(event)}, async function ${camel(name)}(_payload) {
   // React to ${camel(event)} here.
 });
 `,

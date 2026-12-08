@@ -76,7 +76,12 @@ program
     const file = src("listeners", "index.ts");
     let code = await readFile(file, "utf8");
     if (!code.includes(camel(event))) {
-      code = code.replace(/from "@\/events";/, (m) => m.replace("} from", `, ${camel(event)} } from`));
+      const name = camel(event);
+      const patched = code.replace(/import \{([^}]*)\} from "@\/events";/, (_, names: string) => {
+        const list = names.split(",").map((n) => n.trim()).filter(Boolean);
+        return `import { ${[...list, name].join(", ")} } from "@/events";`;
+      });
+      code = patched === code ? `import { ${name} } from "@/events";\n${code}` : patched;
       await writeFile(file, code);
     }
     await appendFile(file, stubs.listener(event, name));
