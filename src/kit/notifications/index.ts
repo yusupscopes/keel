@@ -9,7 +9,7 @@ import { logger } from "@/kit/logger";
  *   // src/notifications/invoice-paid.ts
  *   export const invoicePaid = defineNotification<{ amount: number }>({
  *     type: "invoice-paid",
- *     via: ["mail", "database"],
+ *     via: ["mail", "database", "broadcast"],   // broadcast = live bell, see @/kit/realtime
  *     queue: true,
  *     toDatabase: (user, d) => ({ title: "Payment received", body: `$${d.amount}` }),
  *     // toMail is optional — defaults to the generic template using toDatabase()
@@ -28,7 +28,7 @@ export type DatabaseMessage = {
 
 export type MailContent = { subject: string; react: ReactElement };
 
-export type Channel = "mail" | "database";
+export type Channel = "mail" | "database" | "broadcast";
 
 export type NotificationDefinition<D> = {
   type: string;
@@ -37,7 +37,12 @@ export type NotificationDefinition<D> = {
   queue?: boolean;
   toDatabase?: (user: Notifiable, data: D) => DatabaseMessage;
   toMail?: (user: Notifiable, data: D) => MailContent;
+  /** What the browser receives on the user's channel. Default: toDatabase(). Keep it small. */
+  toBroadcast?: (user: Notifiable, data: D) => Record<string, unknown>;
 };
+
+/** What `useEvent(realtime.user(id), "notification", …)` receives. */
+export type BroadcastNotification = { type: string } & Partial<DatabaseMessage> & Record<string, unknown>;
 
 const g = globalThis as unknown as { __kitNotifications?: Map<string, NotificationDefinition<any>> }; // eslint-disable-line @typescript-eslint/no-explicit-any
 const registry = (g.__kitNotifications ??= new Map());
@@ -73,7 +78,9 @@ export async function notify<D>(
 
 /** Deliver on every channel now. Used inline and by the queue job. */
 export async function deliver<D>(user: Notifiable, n: NotificationDefinition<D>, data: D) {
-  const channels = typeof n.via === "function" ? n.via(user, data) : n.via;
+  const via = typeof n.via === "function" ? n.via(user, data) : n.via;
+  // Broadcast last, so a browser that refreshes on the push already sees the database row.
+  const channels = [...via.filter((c) => c !== "broadcast"), ...via.filter((c) => c === "broadcast")];
   const db = n.toDatabase?.(user, data);
 
   for (const channel of channels) {
@@ -93,6 +100,13 @@ export async function deliver<D>(user: Notifiable, n: NotificationDefinition<D>,
       } else if (channel === "mail") {
         const content = n.toMail?.(user, data) ?? (await defaultMail(db, n.type));
         await mail.send({ to: user.email, ...content });
+      } else if (channel === "broadcast") {
+        const message = n.toBroadcast?.(user, data) ?? db;
+        if (!message) throw new Error(`${n.type}: "broadcast" channel needs toBroadcast() or toDatabase()`);
+        const { realtime } = await import("@/kit/realtime");
+        const { kitEvents } = await import("@/kit/realtime/channels");
+        const payload: BroadcastNotification = { type: n.type, ...message };
+        await realtime.publish(realtime.user(user.id), kitEvents.notification, payload);
       }
     } catch (e) {
       logger.error(`[notify] ${n.type} via ${channel} failed`, { error: String(e) });

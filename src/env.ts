@@ -58,6 +58,16 @@ const schema = z.object({
 
   CRON_SECRET: z.string().optional(),
 
+  // Realtime (broadcasting). pusher = any Pusher-protocol server: Pusher, Soketi, Reverb, Ably's adapter.
+  REALTIME_DRIVER: z.enum(["log", "pusher"]).default("log"),
+  PUSHER_APP_ID: z.string().optional(),
+  PUSHER_APP_KEY: z.string().optional(),
+  PUSHER_APP_SECRET: z.string().optional(),
+  PUSHER_APP_CLUSTER: z.string().default("mt1"),
+  PUSHER_HOST: z.string().optional(), // set for self-hosted servers (Soketi); leave empty for Pusher
+  PUSHER_PORT: z.string().optional(),
+  PUSHER_SCHEME: z.enum(["http", "https"]).default("https"),
+
   // AI (Vercel AI SDK). Models per provider live in src/config/ai.ts.
   AI_PROVIDER: z.enum(["fake", "anthropic", "openai", "gateway"]).default("fake"),
   AI_MODEL: z.string().optional(), // overrides the "default" model alias

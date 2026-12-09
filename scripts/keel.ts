@@ -196,6 +196,22 @@ program
   });
 
 program
+  .command("realtime:ping [channel]")
+  .description('Publish a "ping" event to a channel (default: public "keel-ping") to check the realtime connection')
+  .action(async (channel = "keel-ping") => {
+    const { publishOrThrow } = await import("@/kit/realtime");
+    const { env } = await import("@/env");
+    try {
+      await publishOrThrow([channel], "ping", { at: new Date().toISOString() });
+      console.log(`✔ published "ping" to ${channel} via ${env.REALTIME_DRIVER}`);
+      await exit();
+    } catch (error) {
+      console.error(`✖ ${env.REALTIME_DRIVER} driver failed: ${String(error)}`);
+      await exit(1);
+    }
+  });
+
+program
   .command("cache:clear")
   .description("Flush the application cache")
   .action(async () => {
@@ -260,6 +276,7 @@ program
       mail: env.MAIL_DRIVER,
       storage: env.STORAGE_DRIVER,
       billing: env.STRIPE_SECRET_KEY ? env.BILLING_DRIVER : "disabled",
+      realtime: env.REALTIME_DRIVER,
       ai: env.AI_PROVIDER,
     });
   });

@@ -26,4 +26,5 @@ export async function loadJobs() {
   await import("@/kit/mail/job");
   await import("@/kit/notifications/job");
   await import("@/kit/events/job");
+  await import("@/kit/realtime/job");
 }

@@ -12,6 +12,11 @@ import { logger } from "@/kit/logger";
  *
  *   // anywhere
  *   await orderShipped.emit({ orderId })
+ *
+ *   // also send it to browsers (Laravel's ShouldBroadcast), see @/kit/realtime
+ *   defineEvent<{ orderId: string; userId: string }>("order.shipped", {
+ *     broadcast: { on: (e) => realtime.user(e.userId) },
+ *   })
  */
 export type Listener<P> = (payload: P) => Promise<void> | void;
 
@@ -37,27 +42,64 @@ export type AppEvent<P> = {
   emit(payload: P): Promise<void>;
 };
 
-export function defineEvent<P = void>(name: string): AppEvent<P> {
+export type BroadcastOptions<P> = {
+  /** Channel(s) to publish on. Return [] to skip this emit. */
+  on: (payload: P) => string | string[];
+  /** Event name in the browser. Default: the event's name. */
+  as?: string;
+  /** What browsers receive. Default: the whole payload. Keep it small (ids, not rows). */
+  with?: (payload: P) => unknown;
+  /** Publish inline instead of through the queue. Default false. */
+  now?: boolean;
+};
+
+export function defineEvent<P = void>(name: string, options: { broadcast?: BroadcastOptions<P> } = {}): AppEvent<P> {
   return {
     name,
     async emit(payload: P) {
-      await loadListeners();
-      const list = listeners.get(name) ?? [];
-      for (const l of list) {
-        if (l.queue) {
-          const { eventListenerJob } = await import("./job");
-          await eventListenerJob.dispatch({ listenerId: l.id, payload });
-          continue;
-        }
-        try {
-          await l.handler(payload);
-        } catch (e) {
-          // One failing listener must not break the caller or other listeners.
-          logger.error(`[events] listener ${l.id} failed`, { error: String(e) });
-        }
+      try {
+        await listenersFor(payload);
+      } finally {
+        if (options.broadcast) await broadcast(name, options.broadcast, payload);
       }
     },
   };
+
+  async function listenersFor(payload: P) {
+    await loadListeners();
+    const list = listeners.get(name) ?? [];
+    for (const l of list) {
+      if (l.queue) {
+        const { eventListenerJob } = await import("./job");
+        await eventListenerJob.dispatch({ listenerId: l.id, payload });
+        continue;
+      }
+      try {
+        await l.handler(payload);
+      } catch (e) {
+        // One failing listener must not break the caller or other listeners.
+        logger.error(`[events] listener ${l.id} failed`, { error: String(e) });
+      }
+    }
+  }
+}
+
+async function broadcast<P>(name: string, b: BroadcastOptions<P>, payload: P) {
+  try {
+    const channels = [b.on(payload)].flat().filter(Boolean);
+    if (channels.length === 0) return;
+    const event = b.as ?? name;
+    const data = b.with ? b.with(payload) : payload;
+    if (b.now) {
+      const { realtime } = await import("@/kit/realtime");
+      await realtime.publish(channels, event, data);
+    } else {
+      const { broadcastJob } = await import("@/kit/realtime/job");
+      await broadcastJob.dispatch({ channels, event, data });
+    }
+  } catch (e) {
+    logger.error(`[events] broadcasting ${name} failed`, { error: String(e) });
+  }
 }
 
 export function listen<P>(

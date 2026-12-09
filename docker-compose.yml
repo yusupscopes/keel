@@ -35,6 +35,16 @@ services:
     ports: ["127.0.0.1:${FORWARD_S3_PORT:-9000}:9000", "127.0.0.1:${FORWARD_S3_CONSOLE_PORT:-9001}:9001"]
     volumes: [s3:/data]
 
+  # Realtime (Pusher-protocol WebSocket server) on ws://localhost:6001. App: app-id / app-key / app-secret.
+  realtime:
+    image: quay.io/soketi/soketi:1.6-16-debian
+    environment:
+      SOKETI_DEFAULT_APP_ID: app-id
+      SOKETI_DEFAULT_APP_KEY: app-key
+      SOKETI_DEFAULT_APP_SECRET: app-secret
+      SOKETI_DEFAULT_APP_ENABLE_CLIENT_MESSAGES: "true"
+    ports: ["127.0.0.1:${FORWARD_REALTIME_PORT:-6001}:6001"]
+
 volumes:
   postgres:
   redis:
