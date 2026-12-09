@@ -106,7 +106,8 @@ see [references/recipes.md](references/recipes.md).
 - Don't edit `src/db/schema/auth.ts` by hand; regenerate it with `pnpm auth:generate`.
 - Don't edit existing files in `src/db/migrations/`; generate a new migration.
 - Don't read `process.env` directly; import `env` from `@/env`.
-- Don't commit `.env` or anything in `storage/`.
+- Don't commit `.env`, `.env.deploy` (production secrets) or anything in `storage/`.
+- Don't run `pnpm keel deploy`, `deploy:rollback` or `deploy:restore` unless the user asked for it: they change production.
 
 ## Commands
 
@@ -119,6 +120,8 @@ pnpm keel --help         # all CLI commands
 pnpm db:generate && pnpm db:migrate   # after schema changes
 pnpm keel queue:failed | queue:retry <id|all> | schedule:list | schedule:test <name>
 pnpm keel mail:test you@example.com
+pnpm keel deploy              # release committed code to the server in .env.deploy (docs: deployment)
+pnpm keel deploy:status | deploy:logs [service] | deploy:rollback | deploy:backup | deploy:run <cmd>
 pnpm keel upgrade --dry-run   # preview kit updates from upstream Keel; drop the flag to apply (docs: upgrading)
 ```
 

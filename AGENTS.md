@@ -19,6 +19,7 @@ pnpm typecheck && pnpm lint && pnpm test  # run before calling any change done
 pnpm build                                # also run after touching routes, layouts or caching
 pnpm db:generate && pnpm db:migrate       # after editing src/db/schema/*
 pnpm keel --help                           # make:job|mail|notification|event|listener, queue:*, schedule:*
+pnpm keel deploy                           # release committed code to the server in .env.deploy (deploy:status|logs|rollback|backup)
 pnpm keel upgrade --dry-run                # preview kit updates from upstream Keel (keel.json), then run without the flag
 ```
 
@@ -39,7 +40,7 @@ pnpm keel upgrade --dry-run                # preview kit updates from upstream K
 1. Call a `@/auth/session` guard in every server action, route handler and page that touches data, and scope queries by `team.id`.
 2. Slow or failable side effects (email, HTTP calls) go in jobs. "When X, also Y" goes in a listener. Recurring work goes in `src/schedule.ts`.
 3. Jobs and notifications must be exported from their `index.ts` (the generators do this). Payloads hold JSON ids, not rows.
-4. Never edit existing migrations or `src/db/schema/auth.ts` by hand. Never commit `.env` or `storage/`.
+4. Never edit existing migrations or `src/db/schema/auth.ts` by hand. Never commit `.env`, `.env.deploy` or `storage/`.
 5. Update the matching `content/docs/*.mdx` page when you change user-visible behavior.
 
 <!-- BEGIN:nextjs-agent-rules -->

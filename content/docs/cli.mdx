@@ -22,6 +22,11 @@ pnpm keel --help
 | `mail:test <to>` | Send a test email |
 | `storage:setup` | Create the S3 bucket and public policy |
 | `cache:clear` | Flush the cache |
+| `deploy:init <domain> <host>` | Create `.env.deploy` with fresh secrets |
+| `deploy` | Build and release the committed code on your server; see [Deployment](/docs/deployment) |
+| `deploy:status` / `deploy:logs [service]` / `deploy:run <command…>` | Inspect and operate the server |
+| `deploy:rollback` | Switch back to the previous release |
+| `deploy:backup` / `deploy:restore <file> --yes` | Download a database dump, or load one |
 | `upgrade` | Merge kit updates from upstream Keel; see [Upgrading](/docs/upgrading) |
 | `about` | Show the kit version and the active drivers |
 

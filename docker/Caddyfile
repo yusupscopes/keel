@@ -1,0 +1,15 @@
+# Production reverse proxy (docker-compose.prod.yml). Caddy gets and renews the TLS certificate
+# for APP_DOMAIN by itself; the domain's DNS must point at this server and ports 80/443 be open.
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	# Realtime: browsers open their WebSocket on /app/<key>, which goes to Soketi.
+	@realtime path /app/*
+	reverse_proxy @realtime realtime:6001
+
+	# Hold requests for a moment while the web container restarts during a deploy.
+	reverse_proxy web:3000 {
+		lb_try_duration 30s
+		lb_try_interval 500ms
+	}
+}

@@ -30,6 +30,7 @@ export const DEFAULT_PATHS = [
   "src/components/realtime",
   "docker",
   "docker-compose.yml",
+  "docker-compose.prod.yml",
   "Dockerfile",
   ".dockerignore",
   "pnpm-workspace.yaml",

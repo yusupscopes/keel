@@ -283,6 +283,87 @@ program
     }
   });
 
+// ─── Deploy (one server over SSH, see docker-compose.prod.yml) ───────
+async function deployCommand(action: (d: typeof import("./deploy")) => unknown) {
+  const d = await import("./deploy");
+  try {
+    await action(d);
+  } catch (error) {
+    if (!(error instanceof d.DeployError)) throw error;
+    console.error(`✖ ${error.message}`);
+    process.exit(1);
+  }
+}
+
+program
+  .command("deploy:init <domain> <host>")
+  .description("Create .env.deploy with fresh secrets, e.g. deploy:init app.example.com root@203.0.113.10")
+  .action((domain: string, host: string) =>
+    deployCommand((d) => {
+      d.init(root, domain, host);
+      console.log(`✔ created ${d.ENV_FILE} (gitignored). Review it, set a mail driver, then run: pnpm keel deploy`);
+    }),
+  );
+
+program
+  .command("deploy")
+  .description("Build and release the committed code on the server in .env.deploy")
+  .option("--ref <ref>", "commit, branch or tag to deploy (default: HEAD)")
+  .action((options: { ref?: string }) =>
+    deployCommand(async (d) => {
+      const { config, release } = d.deploy(root, options);
+      console.log(`\n✔ Release ${release} is running.`);
+      if (config.domain === "localhost") return;
+      console.log(`  Checking https://${config.domain}/api/health …`);
+      if (await d.checkHealth(config.domain)) console.log(`✔ https://${config.domain} is live.`);
+      else {
+        console.log(`! The stack is healthy on the server, but https://${config.domain} did not answer from here.`);
+        console.log("  Check that DNS points at the server and ports 80 and 443 are open; the certificate can take a minute.");
+      }
+    }),
+  );
+
+program
+  .command("deploy:rollback")
+  .description("Switch back to the previous release (migrations are not reverted)")
+  .action(() => deployCommand((d) => d.rollback(root)));
+
+program
+  .command("deploy:status")
+  .description("Show the running release, containers, disk and backups on the server")
+  .action(() => deployCommand((d) => void d.status(root)));
+
+program
+  .command("deploy:logs [service]")
+  .description("Show server logs (web, worker, caddy, postgres, redis, realtime, backup)")
+  .option("-f, --follow", "keep streaming")
+  .option("--tail <lines>", "lines to show", "100")
+  .action((service: string | undefined, options: { follow?: boolean; tail?: string }) =>
+    deployCommand((d) => d.logs(root, service, options)),
+  );
+
+program
+  .command("deploy:run <command...>")
+  .description("Run a command in the web container, e.g. deploy:run pnpm keel user:admin me@example.com")
+  .allowUnknownOption()
+  .action((command: string[]) => deployCommand((d) => d.run(root, command)));
+
+program
+  .command("deploy:backup")
+  .description("Dump the production database now and download it to storage/backups")
+  .action(() => deployCommand((d) => d.backup(root)));
+
+program
+  .command("deploy:restore <file>")
+  .description("Replace the production database with a dump from deploy:backup")
+  .option("--yes", "confirm that the current production data will be overwritten")
+  .action((file: string, options: { yes?: boolean }) =>
+    deployCommand((d) => {
+      if (!options.yes) throw new d.DeployError("This overwrites the production database. Run deploy:backup first, then repeat with --yes.");
+      d.restore(root, file);
+    }),
+  );
+
 program
   .command("about")
   .description("Show the kit version and configured drivers")

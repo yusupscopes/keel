@@ -74,8 +74,11 @@ pnpm test && pnpm typecheck && pnpm lint
 
 ## Deploy
 
-- **Docker / VPS**: `Dockerfile` builds a standalone image; run a second container with
-  `pnpm worker` for queues and the scheduler.
+- **Your own server**: `pnpm keel deploy:init <domain> <user@host>`, then `pnpm keel deploy`. It builds
+  and runs the whole stack over SSH (HTTPS, web, worker, Postgres, Redis, realtime, daily backups),
+  with `deploy:rollback`, `deploy:logs` and `deploy:backup` alongside.
+- **Docker by hand**: `Dockerfile` builds one image; run a second container with `pnpm worker` for
+  queues and the scheduler.
 - **Vercel**: use `QUEUE_DRIVER=qstash`, `STORAGE_DRIVER=s3`, `CACHE_DRIVER=redis` (Upstash);
   `vercel.json` calls `/api/cron` for the scheduler.
 

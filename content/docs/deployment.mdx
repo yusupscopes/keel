@@ -1,12 +1,90 @@
 ---
 title: Deployment
-description: Deploy with Docker, to a VPS, or to Vercel.
+description: Deploy to your own server with one command, with Docker by hand, or to Vercel.
 order: 15
 ---
 
-## Docker / VPS
+## One server with `pnpm keel deploy`
 
-The `Dockerfile` builds one image that runs both the web server and the worker.
+You need a Linux server you can SSH into (2 GB of RAM or more, since the image is built there) and
+a domain whose DNS points at it. The server does not need Node or a registry. Docker is installed
+for you on the first deploy if you connect as root.
+
+```bash
+pnpm keel deploy:init app.example.com root@203.0.113.10   # writes .env.deploy with fresh secrets
+# open .env.deploy: set a mail driver, Stripe keys, AI keys…
+pnpm keel deploy
+```
+
+Every deploy:
+
+1. Uploads the **committed** code (`git archive HEAD`) and `.env.deploy`.
+2. Builds the image on the server.
+3. Runs `pnpm db:migrate`.
+4. Restarts the stack and waits until `/api/health` answers.
+5. Checks `https://<your domain>/api/health` from your machine.
+
+If the build or the migration fails, the running release is left untouched.
+
+### What runs on the server
+
+`docker-compose.prod.yml` defines the stack:
+
+| Service | What it does |
+| ------- | ------------ |
+| `caddy` | HTTPS on ports 80/443. Gets and renews the certificate for `APP_DOMAIN` by itself |
+| `web` | The Next.js app |
+| `worker` | Queue worker and scheduler |
+| `postgres`, `redis` | Database, and queue/cache |
+| `realtime` | Soketi for live updates, reached through Caddy on `/app/*` |
+| `backup` | A database dump every day into `backups/`, kept for `BACKUP_KEEP_DAYS` (14) |
+
+Everything lives in `DEPLOY_PATH` on the server: `app/` (the current source), `.env`, `backups/`
+and a `releases` log. Uploaded files (with `STORAGE_DRIVER=local`) are in the `storage` Docker volume.
+
+### Day to day
+
+```bash
+pnpm keel deploy:status                # release, containers, disk, newest backup
+pnpm keel deploy:logs web -f           # or worker, caddy, postgres, redis, realtime, backup
+pnpm keel deploy:run pnpm keel user:admin you@example.com
+pnpm keel deploy:rollback              # back to the previous release
+pnpm keel deploy:backup                # dump now and download to storage/backups/
+pnpm keel deploy:restore storage/backups/db-….sql.gz --yes
+```
+
+- **Changing settings**: edit `.env.deploy` and deploy again. `NEXT_PUBLIC_*` values are read at
+  build time, which the deploy handles.
+- **Rollback** switches code and settings back to the previous release. It does not undo
+  migrations, so keep migrations backward compatible for one release (add columns first, remove
+  them a release later).
+- **Backups** on the server protect you from a bad migration, not from losing the server. Run
+  `deploy:backup` regularly (or copy `backups/` elsewhere) to keep dumps off the machine.
+  The dumps cover the database only; for uploaded files, use `STORAGE_DRIVER=s3` in production
+  or back up the `storage` volume yourself.
+- **`.env.deploy` holds production secrets.** It is gitignored. Keep a copy in your password
+  manager: a teammate needs it to deploy.
+- **Several apps on one server**: the stack binds ports 80 and 443, so it expects to be the only
+  one. For a second app, set `HTTP_PORT` and `HTTPS_PORT` in its `.env.deploy` and put your own
+  proxy in front.
+
+### Health check
+
+`GET /api/health` returns `200 {"status":"ok"}` when the app can reach Postgres (and Redis, when a
+driver uses it) and `503` otherwise. Point your uptime monitor at it.
+
+### Try the production stack locally
+
+```bash
+pnpm keel deploy:init localhost localhost
+# in .env.deploy set DEPLOY_PATH to a folder you can write to, then:
+pnpm keel deploy          # DEPLOY_HOST=localhost runs everything on this machine, no SSH
+```
+
+## Docker by hand
+
+The `Dockerfile` builds one image that runs both the web server and the worker, if you would rather
+wire things up yourself (Kubernetes, a PaaS, your own Compose file).
 
 ```bash
 docker build -t keel .
@@ -15,7 +93,8 @@ docker run --env-file .env keel pnpm worker     # worker + scheduler
 docker run --env-file .env keel pnpm db:migrate # release step
 ```
 
-Run `pnpm db:migrate` as a release step before starting new containers.
+Run `pnpm db:migrate` as a release step before starting new containers. `NEXT_PUBLIC_*` values must
+be present at build time; `docker-compose.prod.yml` shows how to pass them as a build secret.
 
 Recommended env: `QUEUE_DRIVER=redis`, `CACHE_DRIVER=redis`, `STORAGE_DRIVER=s3`, `MAIL_DRIVER=resend`,
 `REALTIME_DRIVER=pusher` with a Soketi container behind TLS (see [Realtime](/docs/realtime#deploying)).
