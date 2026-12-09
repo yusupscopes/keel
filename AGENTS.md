@@ -19,6 +19,7 @@ pnpm typecheck && pnpm lint && pnpm test  # run before calling any change done
 pnpm build                                # also run after touching routes, layouts or caching
 pnpm db:generate && pnpm db:migrate       # after editing src/db/schema/*
 pnpm keel --help                           # make:job|mail|notification|event|listener, queue:*, schedule:*
+pnpm keel make:resource invoice title:string amount:integer due:date?   # whole CRUD feature: table, actions, pages, permission, nav, test
 pnpm keel deploy                           # release committed code to the server in .env.deploy (deploy:status|logs|rollback|backup)
 pnpm keel upgrade --dry-run                # preview kit updates from upstream Keel (keel.json), then run without the flag
 ```

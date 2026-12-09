@@ -5,6 +5,11 @@ with your resource. Each recipe ends with what to run to verify it.
 
 ## 1. A team-scoped CRUD feature (table → page → actions → nav)
 
+**Generate it first:** `pnpm keel make:resource project name:string` writes everything below (plus
+edit pages, pagination, live refresh and a test) and wires up the permission, nav and proxy. Then run
+`pnpm db:generate && pnpm db:migrate`. The steps below show what the pieces are, for when you need
+to write or change one by hand.
+
 **a. Table**: `src/db/schema/projects.ts`
 
 ```ts

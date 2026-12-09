@@ -24,6 +24,9 @@ Think "Laravel, but Next.js": `src/kit/` is the framework (like `vendor/`); ever
    `storage`. Counters/locks/throttling → `cache` / `rateLimit`. Who-did-what → `audit.log`.
 3. **Prefer the generators** — they write the file *and* register it:
    `pnpm keel make:job|make:mail|make:notification|make:event|make:listener`.
+   For a new CRUD feature, start from `pnpm keel make:resource <name> [field:type…]` (types: string, text,
+   integer, number, boolean, date, enum:a,b,c; `?` = optional) and then edit what it wrote, instead of
+   writing the table, actions and pages by hand. Docs: `scaffolding`.
 4. **Read the matching doc** in `content/docs/<topic>.mdx` (also served at `/docs/<topic>` and
    `/docs/<topic>.md`) before using a battery you haven't used yet in this session.
 
@@ -31,6 +34,7 @@ Think "Laravel, but Next.js": `src/kit/` is the framework (like `vendor/`); ever
 
 | You want to…                              | Put it in                                         | Docs                    |
 | ----------------------------------------- | ------------------------------------------------- | ----------------------- |
+| Add a CRUD feature (table + list/new/edit pages + actions) | `pnpm keel make:resource <name> [field:type…]`, then `pnpm db:generate && pnpm db:migrate` | `scaffolding` |
 | Add a page in the logged-in app           | `src/app/(app)/<route>/page.tsx` + nav item in `src/components/app/nav.tsx` | `project-structure` |
 | Add a marketing/public page               | `src/app/(marketing)/<route>/page.tsx`            | —                       |
 | Mutate data from a form/button            | `"use server"` action in `src/app/(app)/<route>/actions.ts` | `auth-and-teams` |

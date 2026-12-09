@@ -88,6 +88,28 @@ program
     console.log(`✔ added listener ${camel(name)} for ${camel(event)}`);
   });
 
+program
+  .command("make:resource <name> [fields...]")
+  .description("Scaffold a team-scoped CRUD feature, e.g. make:resource invoice title:string amount:integer due:date? status:enum:draft,sent")
+  .option("--plural <name>", "plural form, when adding an s is wrong (person → people)")
+  .addHelpText("after", "\nFields are name:type, with a trailing ? for optional. Types: string, text, integer, number, boolean, date, enum:a,b,c.\nWith no fields, the resource gets a single name:string.")
+  .action(async (name: string, fields: string[], options: { plural?: string }) => {
+    const { makeResource, parseResource, ResourceError } = await import("./resource");
+    try {
+      const resource = parseResource(name, fields, options);
+      const result = makeResource(root, resource);
+      for (const file of result.created) console.log(`✔ created ${file}`);
+      for (const file of result.updated) console.log(`✔ updated ${file}`);
+      for (const todo of result.manual) console.log(`! by hand, ${todo}`);
+      console.log(`\nNext:\n  pnpm db:generate && pnpm db:migrate\n  pnpm dev   →  /${resource.slug}`);
+      console.log("  Members can create and update, admins and owners can also delete (src/auth/permissions.ts).");
+    } catch (error) {
+      if (!(error instanceof ResourceError)) throw error;
+      console.error(`✖ ${error.message}`);
+      process.exit(1);
+    }
+  });
+
 // ─── Queue ───────────────────────────────────────────────────────────
 program
   .command("queue:failed")

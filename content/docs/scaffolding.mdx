@@ -1,0 +1,87 @@
+---
+title: Scaffolding a resource
+description: Generate a complete team-scoped CRUD feature with one command.
+order: 2.2
+---
+
+Most features start the same way: a table, a list page, a form, and actions to create, edit and
+delete. `make:resource` writes all of it, following the same conventions as the rest of the app.
+
+```bash
+pnpm keel make:resource invoice title:string amount:integer paid:boolean due:date? status:enum:draft,sent,paid
+pnpm db:generate && pnpm db:migrate
+pnpm dev    # → /invoices
+```
+
+## Fields
+
+Fields are `name:type`. Add `?` at the end to make one optional. With no fields at all, the resource
+gets a single `name:string`.
+
+| Type | Column | Form control |
+| ---- | ------ | ------------ |
+| `string` | `text` (up to 200 characters) | Text input |
+| `text` | `text` (up to 5000 characters) | Textarea; left out of the list table |
+| `integer` | `integer` | Number input, whole numbers |
+| `number` | `double precision` | Number input |
+| `boolean` | `boolean`, default false | Checkbox |
+| `date` | `date`, read as `"YYYY-MM-DD"` | Date picker |
+| `enum:a,b,c` | `text` typed as `"a" \| "b" \| "c"`, default the first value | Select |
+
+Every resource also gets `id`, `organizationId`, `createdById`, `createdAt` and `updatedAt`.
+
+Store money as an `integer` in the smallest unit (cents), not as a `number`.
+
+Use a singular name. The plural is worked out (`category` → `categories`); pass `--plural` when
+that is wrong: `pnpm keel make:resource person --plural people`.
+
+## What it writes
+
+For `invoice`:
+
+| File | What it is |
+| ---- | ---------- |
+| `src/db/schema/invoices.ts` | The table and the `Invoice` type |
+| `src/app/(app)/invoices/schema.ts` | Zod validation and `parseInvoiceForm` |
+| `src/app/(app)/invoices/actions.ts` | `createInvoice`, `updateInvoice`, `deleteInvoice` |
+| `src/app/(app)/invoices/invoice-form.tsx` | One form for creating and editing |
+| `src/app/(app)/invoices/page.tsx` | The list, 25 per page |
+| `src/app/(app)/invoices/new/page.tsx`, `[id]/page.tsx` | The create and edit pages |
+| `tests/invoices.test.ts` | A test of the form validation |
+
+It also edits four existing files:
+
+- `src/db/schema/index.ts`: exports the table.
+- `src/auth/permissions.ts`: adds an `invoice` permission. Members can create and update; admins
+  and owners can also delete. Change the grants there.
+- `src/components/app/nav.tsx`: adds a sidebar link (with a generic icon; pick a better one).
+- `src/proxy.ts`: sends signed-out visitors of `/invoices` to sign-in.
+
+If one of these no longer looks the way the generator expects, it leaves the file alone and prints
+the change to make by hand.
+
+## What the generated code does for you
+
+- **Team scoping.** Every query filters on the active team, so one team can never read or change
+  another's rows, even with a guessed id.
+- **Permissions.** Each action and page checks the permission on the server. The list hides the
+  buttons a role cannot use.
+- **Validation.** The actions validate with Zod. When validation fails, the form shows the error
+  and keeps what was typed.
+- **Audit log.** `invoice.created`, `invoice.updated` and `invoice.deleted` are recorded.
+- **Live updates.** Each change publishes `invoice.changed` on the team's channel, and the list
+  refreshes for teammates who have it open.
+
+## After generating
+
+The output is ordinary app code. It is yours to change, and the generator never touches it again.
+Typical next steps:
+
+- Add relations to other tables in the schema file, then generate a migration.
+- Replace an id field with a select that loads its options in the page.
+- Add search or filters to the list query.
+- Emit an event from an action when other parts of the app should react
+  (see [Events](/docs/events)).
+
+To remove a scaffold, delete its files and the four edits above, then generate a migration that
+drops the table.
