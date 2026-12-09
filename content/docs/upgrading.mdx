@@ -1,0 +1,98 @@
+---
+title: Upgrading
+description: Pull kit fixes and new batteries from Keel into a project you built from it.
+order: 15.5
+---
+
+A project built from Keel is a copy, so fixes made in Keel later do not reach it by themselves.
+`pnpm keel upgrade` brings them in.
+
+```bash
+pnpm keel upgrade --dry-run   # show what would change
+pnpm keel upgrade             # apply it
+git diff                      # review
+pnpm install && pnpm typecheck && pnpm lint && pnpm test
+```
+
+Nothing is committed for you. If you don't like the result, `git checkout . && git clean -fd` puts
+everything back.
+
+## How it works
+
+`keel.json` in the project root says where Keel lives and which Keel commit the project is on:
+
+```json
+{
+  "upstream": "https://github.com/yusupscopes/keel.git",
+  "branch": "main",
+  "version": "0.1.0",
+  "commit": "35824f8e00dfd45bebe74e146679a9a41dcbce86"
+}
+```
+
+For each kit file that changed upstream since that commit, the upgrade does a three-way merge, the
+same way `git merge` does:
+
+| Your copy | Result |
+| --------- | ------ |
+| Untouched | Replaced with the new version (`↑`) |
+| Edited in other places | Both sets of changes kept (`~`) |
+| Edited on the same lines | Conflict markers left in the file (`✖`); the command exits with status 1 |
+| Deleted by you | Left deleted (`!`) |
+| Removed upstream, edited by you | Kept (`!`) |
+
+When the upgrade finishes it writes the new `commit` and `version` to `keel.json`, so the next run
+starts from there. Commit `keel.json` with the rest of the upgrade.
+
+## What gets merged
+
+- **The kit and its tooling**: `src/kit`, `scripts`, `tests`, `.claude/skills/keel`, `content/docs`.
+- **Shared plumbing**: `src/env.ts`, `.env.example`, `src/db/schema`, `src/db/index.ts`, `src/auth`,
+  `src/proxy.ts`, `src/lib`, `src/components/ui`, `src/components/ai-elements`,
+  `src/components/realtime`, Docker files and the config files in the project root.
+- **`package.json`**: only `dependencies`, `devDependencies` and `scripts`, key by key. A key is
+  changed only if Keel changed it and you still have the old value. Your name, version and own
+  dependencies are left alone.
+
+What it leaves to you:
+
+- **Your app code** (`src/app`, `src/config`, `src/jobs`, `src/emails`, most of `src/components`…).
+  Files Keel changed there are listed at the end with the `git diff` command to see each change.
+  Brand-new files are the exception: they are added, because a new battery often needs a route or
+  config file to work. Delete any you don't want.
+- **Migrations.** Each project has its own migration history. When the schema files change, the
+  upgrade tells you to run `pnpm db:generate && pnpm db:migrate`.
+- **`pnpm-lock.yaml`.** Run `pnpm install` after the upgrade.
+
+Change the list per project in `keel.json`:
+
+```json
+{
+  "include": ["src/components/app/page-header.tsx"],
+  "exclude": ["content/docs", "src/auth/permissions.ts"]
+}
+```
+
+## Options
+
+| Option | What it does |
+| ------ | ------------ |
+| `--dry-run` | Print the plan and write nothing |
+| `--to <ref>` | Upgrade to a specific upstream branch, tag or commit instead of the branch in `keel.json` |
+| `--base <commit>` | Say which Keel commit the project is on, when it was never recorded |
+| `--force` | Run even though kit files have uncommitted changes |
+
+## The first upgrade
+
+A new project has no `commit` in `keel.json` yet. The upgrade works it out: from shared git history
+if you cloned Keel, otherwise by finding the Keel commit that best matches your project's first
+commit (this is what happens after GitHub's "Use this template"). It prints the commit it picked.
+If it picked wrong, or cannot tell, pass `--base <commit>` once.
+
+## Keeping upgrades easy
+
+- Don't edit `src/kit/**` for app features. Extend through drivers and app code, and keep kit edits
+  to real bug fixes, ideally ones you also send upstream. The fewer local kit edits, the fewer
+  conflicts.
+- Upgrade often. Small upgrades merge cleanly; a year of drift does not.
+- If Keel lives somewhere else for you (a fork, a private mirror), point `upstream` at it.

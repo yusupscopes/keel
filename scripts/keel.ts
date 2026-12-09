@@ -264,11 +264,35 @@ program
   });
 
 program
+  .command("upgrade")
+  .description("Merge kit updates from upstream Keel into this project (see keel.json)")
+  .option("--to <ref>", "upstream branch, tag or commit to upgrade to (default: the branch in keel.json)")
+  .option("--base <commit>", "the Keel commit this project is on, if it was never recorded")
+  .option("--dry-run", "show what would change without writing anything")
+  .option("--force", "run even with uncommitted changes in kit files")
+  .action(async (options: { to?: string; base?: string; dryRun?: boolean; force?: boolean }) => {
+    const { upgrade, printResult, UpgradeError } = await import("./upgrade");
+    try {
+      const result = upgrade(root, options);
+      printResult(result);
+      process.exit(result.files.some((f) => f.status === "conflict") ? 1 : 0);
+    } catch (error) {
+      if (!(error instanceof UpgradeError)) throw error;
+      console.error(`✖ ${error.message}`);
+      process.exit(1);
+    }
+  });
+
+program
   .command("about")
-  .description("Show configured drivers")
+  .description("Show the kit version and configured drivers")
   .action(async () => {
     const { env } = await import("@/env");
+    const kit = existsSync(path.join(root, "keel.json"))
+      ? (JSON.parse(await readFile(path.join(root, "keel.json"), "utf8")) as { version?: string; commit?: string })
+      : {};
     console.table({
+      keel: [kit.version, kit.commit?.slice(0, 7)].filter(Boolean).join(" @ ") || "unknown",
       app: env.APP_NAME,
       url: env.APP_URL,
       queue: env.QUEUE_DRIVER,

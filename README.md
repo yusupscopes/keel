@@ -63,7 +63,8 @@ Use real background workers by setting `QUEUE_DRIVER=redis` and running `pnpm de
 ## Common commands
 
 ```bash
-pnpm keel about                     # show active drivers
+pnpm keel about                     # show kit version and active drivers
+pnpm keel upgrade --dry-run         # preview kit updates for a project built from Keel
 pnpm keel make:job send-invoice     # also make:mail, make:notification, make:event, make:listener
 pnpm keel queue:failed              # queue:retry <id|all>, queue:flush
 pnpm keel schedule:list

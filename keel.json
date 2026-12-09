@@ -1,0 +1,5 @@
+{
+  "upstream": "https://github.com/yusupscopes/keel.git",
+  "branch": "main",
+  "version": "0.1.0"
+}

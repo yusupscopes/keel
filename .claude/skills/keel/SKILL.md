@@ -101,6 +101,8 @@ see [references/recipes.md](references/recipes.md).
 **Don't**
 - Don't edit `src/kit/**` for app features; extend through drivers (`storage.use()`,
   `mail.use()`, `queue.use()`, `cache.use()`, `billing.use()`, `realtime.use()`) or app code. Fix real kit bugs there.
+  `pnpm keel upgrade` three-way merges upstream Keel into the kit, so every local kit edit is a possible conflict.
+- Don't hand-edit `commit` in `keel.json`; the upgrade writes it.
 - Don't edit `src/db/schema/auth.ts` by hand; regenerate it with `pnpm auth:generate`.
 - Don't edit existing files in `src/db/migrations/`; generate a new migration.
 - Don't read `process.env` directly; import `env` from `@/env`.
@@ -117,6 +119,7 @@ pnpm keel --help         # all CLI commands
 pnpm db:generate && pnpm db:migrate   # after schema changes
 pnpm keel queue:failed | queue:retry <id|all> | schedule:list | schedule:test <name>
 pnpm keel mail:test you@example.com
+pnpm keel upgrade --dry-run   # preview kit updates from upstream Keel; drop the flag to apply (docs: upgrading)
 ```
 
 Local services (`pnpm services:up`): Postgres, Redis, Mailpit (web UI :8025), S3/RustFS (console
