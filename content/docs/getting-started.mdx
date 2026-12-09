@@ -7,7 +7,7 @@ order: 1
 ## Requirements
 
 - Node.js 20+ and pnpm
-- Docker, which runs Postgres, Redis, Mailpit and S3-compatible storage locally
+- Docker, which runs Postgres, Redis, Mailpit, S3-compatible storage and a realtime (WebSocket) server locally
 
 ## Install
 
@@ -29,6 +29,7 @@ Sign in with the seeded admin account: **admin@example.com / password123**.
 | S3 (RustFS) | http://localhost:9001 | keel / keelsecret          |
 | Postgres | localhost:5432          | keel / keel               |
 | Redis    | localhost:6379          |                                 |
+| Realtime (Soketi) | ws://localhost:6001 | app-id / app-key / app-secret |
 
 If a port is taken, override it in `.env`, e.g. `FORWARD_DB_PORT=5433`, and update `DATABASE_URL` to match.
 

@@ -41,7 +41,7 @@ export default function ${pascal(name)}Email({ name, url }: { name: string; url?
 
 export const ${camel(name)} = defineNotification<{ message: string }>({
   type: "${kebab(name)}",
-  via: ["database", "mail"],
+  via: ["database", "mail", "broadcast"],
   queue: true,
   toDatabase: (_user, { message }) => ({
     title: "${pascal(name).replace(/([A-Z])/g, " $1").trim()}",

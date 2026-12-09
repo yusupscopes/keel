@@ -25,3 +25,15 @@ An inline listener that throws is logged and does not break the caller or the ot
 Queued listeners get the retries and failed-job tracking described in [Queues](/docs/queues).
 
 Built-in events: `userRegistered`, `subscriptionUpdated`, `fileUploaded`.
+
+## Broadcasting to browsers
+
+Add `broadcast` to send an event to open pages as well, like Laravel's `ShouldBroadcast`:
+
+```ts
+export const orderShipped = defineEvent<{ orderId: string; userId: string }>("order.shipped", {
+  broadcast: { on: (e) => realtime.user(e.userId), with: (e) => ({ orderId: e.orderId }) },
+});
+```
+
+`fileUploaded` is broadcast to the uploader's team. See [Realtime](/docs/realtime).

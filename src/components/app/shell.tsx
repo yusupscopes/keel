@@ -1,7 +1,5 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { and, count, eq, isNull } from "drizzle-orm";
-import { BellIcon } from "lucide-react";
 import { db } from "@/db";
 import { member, notification, organization } from "@/db/schema";
 import { getSession } from "@/auth/session";
@@ -11,6 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AdminNav, MobileNav, SidebarNav } from "./nav";
 import { TeamSwitcher } from "./team-switcher";
 import { UserMenu } from "./user-menu";
+import { LiveBell } from "./live-bell";
+import { realtime } from "@/kit/realtime";
 
 /** Dashboard chrome. Session-dependent parts stream in behind Suspense. */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -74,16 +74,7 @@ async function Bell() {
     .select({ unread: count() })
     .from(notification)
     .where(and(eq(notification.userId, session.user.id), isNull(notification.readAt)));
-  return (
-    <Link href="/notifications" className="hover:bg-muted relative grid size-8 place-items-center rounded-md" aria-label="Notifications">
-      <BellIcon className="size-4" />
-      {unread > 0 && (
-        <span className="bg-primary text-primary-foreground absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full px-1 text-[10px]">
-          {unread > 9 ? "9+" : unread}
-        </span>
-      )}
-    </Link>
-  );
+  return <LiveBell channel={realtime.user(session.user.id)} unread={unread} />;
 }
 
 async function User() {

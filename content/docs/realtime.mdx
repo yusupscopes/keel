@@ -1,0 +1,185 @@
+---
+title: Realtime
+description: Push events from the server to open browsers over WebSockets, with private and presence channels. Laravel broadcasting, for Next.js.
+order: 9.5
+---
+
+Realtime lets the server push updates to pages that are already open: a new notification, a finished
+job, a teammate's upload. It works like Laravel broadcasting:
+
+1. Your code **publishes** an event to a **channel**, directly or by broadcasting a domain event.
+2. A **WebSocket server** (Pusher, or self-hosted Soketi) delivers it to every browser subscribed to that channel.
+3. **Private** and **presence** channels are authorized by the rules in `src/channels.ts`.
+4. React hooks from `@/kit/realtime/client` subscribe while a component is mounted.
+
+Your app only ever makes short HTTP calls to the WebSocket server, so this works on Vercel as well as on Docker.
+
+## What's live out of the box
+
+| Where                 | What happens                                                        | How                                   |
+| --------------------- | ------------------------------------------------------------------- | ------------------------------------- |
+| Notification bell     | Count updates and a toast appears when a notification arrives       | `"broadcast"` notification channel    |
+| Files page            | The list updates when a teammate uploads or deletes a file          | broadcast event + `<LiveRefresh>`     |
+| Dashboard             | Avatars of teammates who are online now                             | presence channel + `usePresence`      |
+| Assistant             | A new chat's title appears when the background job generates it     | `realtime.publish` from a job         |
+
+## Drivers
+
+| `REALTIME_DRIVER` | Use for                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| `log`             | Off. Publishes are logged and browsers get no live updates. The default when unset.        |
+| `pusher`          | Any Pusher-protocol server: [Pusher](https://pusher.com), self-hosted [Soketi](https://soketi.app) (in `docker-compose.yml`), Laravel Reverb, or Ably's Pusher adapter. |
+
+```bash
+# .env: local Soketi from docker-compose (these are the .env.example defaults)
+REALTIME_DRIVER="pusher"
+PUSHER_APP_ID="app-id"
+PUSHER_APP_KEY="app-key"
+PUSHER_APP_SECRET="app-secret"
+PUSHER_HOST="localhost"          # leave empty for Pusher's hosted service
+PUSHER_PORT="6001"
+PUSHER_SCHEME="http"
+PUSHER_APP_CLUSTER="mt1"         # Pusher only
+
+# Where the browser connects. Leave the key empty to turn live updates off.
+NEXT_PUBLIC_PUSHER_APP_KEY="app-key"
+NEXT_PUBLIC_PUSHER_HOST="localhost"
+NEXT_PUBLIC_PUSHER_PORT="6001"
+NEXT_PUBLIC_PUSHER_SCHEME="http"
+NEXT_PUBLIC_PUSHER_APP_CLUSTER="mt1"
+```
+
+Check the connection with `pnpm keel realtime:ping`.
+
+## Channels
+
+```ts
+import { realtime, privateChannel, presenceChannel } from "@/kit/realtime";
+
+"announcements"                    // public: anyone can listen. Never put private data here.
+realtime.user(user.id)             // "private-user.<id>": only that user
+realtime.team(team.id)             // "private-team.<id>": team members
+realtime.teamPresence(team.id)     // "presence-team.<id>": team members, who can see each other
+privateChannel("project.42")       // your own channels
+presenceChannel("document.7")
+```
+
+### Authorize channels in `src/channels.ts`
+
+Like Laravel's `routes/channels.php`. Patterns leave out the `private-`/`presence-` prefix, and each
+`{param}` is passed to your callback. A channel that matches no pattern is refused.
+
+```ts
+import { defineChannel } from "@/kit/realtime";
+
+defineChannel("user.{userId}", (user, { userId }) => user.id === userId);
+
+defineChannel("project.{projectId}", async (user, { projectId }) => {
+  const p = await db.query.project.findFirst({ where: eq(project.id, projectId) });
+  return p ? isMember(user.id, p.organizationId) : false;
+});
+```
+
+On a presence channel, return an object instead of `true` to choose what other members see about this
+user. By default they see `{ name, image }`.
+
+## Publish from the server
+
+```ts
+import { realtime } from "@/kit/realtime";
+
+await realtime.publish(realtime.user(user.id), "export.ready", { url });
+await realtime.publish([realtime.team(a), realtime.team(b)], "plan.changed", { planId });
+```
+
+`publish` never throws: if the WebSocket server is down, the error is logged and your request carries
+on. Send **small payloads** (ids, a title) and let the browser refetch. Pusher rejects messages over 10KB.
+
+To skip the browser that caused the change, pass its socket id: `{ except: socketId }`. Get it with
+`getSocketId()` from `@/kit/realtime/client` and send it with your request.
+
+### Broadcast a domain event
+
+Add `broadcast` to an event, like Laravel's `ShouldBroadcast`. Every `emit()` then runs the listeners
+**and** publishes to browsers. Broadcasting goes through the queue, so a slow WebSocket server never
+slows down a request.
+
+```ts
+// src/events/index.ts
+export const orderShipped = defineEvent<{ orderId: string; userId: string }>("order.shipped", {
+  broadcast: {
+    on: (e) => realtime.user(e.userId),   // channel(s); return [] to skip
+    as: "order.shipped",                  // event name in the browser (default: the event's name)
+    with: (e) => ({ orderId: e.orderId }), // what browsers receive (default: the whole payload)
+    // now: true,                         // publish inline instead of through the queue
+  },
+});
+```
+
+### Broadcast notifications
+
+Add `"broadcast"` to a notification's `via`, and the header bell updates live:
+
+```ts
+export const invoicePaid = defineNotification<{ amount: number }>({
+  type: "invoice-paid",
+  via: ["database", "mail", "broadcast"],
+  toDatabase: (user, d) => ({ title: "Payment received", body: `$${d.amount}` }),
+  // toBroadcast: (user, d) => ({ ... }),  // optional; defaults to toDatabase()
+});
+```
+
+The browser receives `{ type, title, body, actionUrl }` as the `notification` event on the user's
+channel. It is published after the database row is written.
+
+## Listen in the browser
+
+```tsx
+"use client";
+import { useEvent, useRefreshOn, usePresence } from "@/kit/realtime/client";
+
+// Run code when an event arrives
+useEvent<{ url: string }>(channel, "export.ready", ({ url }) => toast("Your export is ready"));
+
+// Re-render the server components on the page (simplest way to make a server-rendered list live)
+useRefreshOn(channel, ["file.uploaded", "file.deleted"]);
+
+// Who is here right now
+const { members, me, count } = usePresence<{ name: string }>(realtime.teamPresence(teamId));
+```
+
+Channel names are built on the server and passed to client components as props, as in
+`src/app/(app)/chat/[id]/page.tsx`. In a server-rendered page you can drop in `<LiveRefresh>`:
+
+```tsx
+import { LiveRefresh } from "@/components/realtime/live-refresh";
+
+<LiveRefresh channel={realtime.team(team.id)} events="project.updated" />
+```
+
+The hooks share one connection, subscribe while a component is mounted, and do nothing when realtime
+is off. If several components use the same channel, it stays subscribed until the last one unmounts.
+
+## Testing
+
+```ts
+import { realtime } from "@/kit/realtime";
+
+const published = realtime.fake();       // record instead of sending
+await doTheThing();
+expect(published[0]).toMatchObject({ channels: ["private-user.u1"], event: "export.ready" });
+realtime.use(null);                      // restore
+```
+
+See `tests/realtime.test.ts`, which also covers channel authorization.
+
+## Deploying
+
+- **Vercel or serverless:** use hosted [Pusher](https://pusher.com) (free tier available). Set the
+  `PUSHER_*` keys and `PUSHER_APP_CLUSTER`, leave `PUSHER_HOST` empty, and set the `NEXT_PUBLIC_PUSHER_APP_KEY`
+  and `NEXT_PUBLIC_PUSHER_APP_CLUSTER` for the browser.
+- **Docker or a VPS:** run Soketi next to the app (`quay.io/soketi/soketi`) behind your reverse proxy with
+  TLS, set its app id, key and secret, and point `PUSHER_HOST` (server) and `NEXT_PUBLIC_PUSHER_HOST`
+  (browser) at it with `PUSHER_SCHEME="https"`.
+
+`NEXT_PUBLIC_*` values are built into the browser bundle, so set them before `pnpm build`.

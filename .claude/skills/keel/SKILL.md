@@ -1,13 +1,13 @@
 ---
 name: keel
-description: How to build features in this Keel codebase (Next.js 16 SaaS starter with Laravel-style batteries). Use for ANY change in this repo: adding pages, server actions, database tables, background jobs, emails, notifications, events/listeners, scheduled tasks, file uploads, caching, rate limits, permissions/RBAC, billing, AI/LLM features (AI SDK, agents, tools, chat UI with AI Elements), env vars, admin screens, docs, or tests. Also use when asked "how do I … in Keel", to run `pnpm keel` commands, or to debug queues, mail, storage or the worker.
+description: How to build features in this Keel codebase (Next.js 16 SaaS starter with Laravel-style batteries). Use for ANY change in this repo: adding pages, server actions, database tables, background jobs, emails, notifications, events/listeners, scheduled tasks, file uploads, caching, rate limits, realtime/live updates/WebSockets/presence, permissions/RBAC, billing, AI/LLM features (AI SDK, agents, tools, chat UI with AI Elements), env vars, admin screens, docs, or tests. Also use when asked "how do I … in Keel", to run `pnpm keel` commands, or to debug queues, mail, storage or the worker.
 ---
 
 # Keel
 
 Keel is a Next.js 16 (App Router, React 19, TypeScript) SaaS starter kit with **Laravel-style
 batteries**: storage, mail, notifications, queued jobs, scheduler, cache, rate limiting, events,
-audit log, billing, AI (Vercel AI SDK + AI Elements), teams + RBAC, admin, and a `pnpm keel` CLI. Every battery is a small facade
+audit log, realtime (WebSockets), billing, AI (Vercel AI SDK + AI Elements), teams + RBAC, admin, and a `pnpm keel` CLI. Every battery is a small facade
 over a swappable driver chosen in `.env`.
 
 Think "Laravel, but Next.js": `src/kit/` is the framework (like `vendor/`); everything else under
@@ -46,6 +46,7 @@ Think "Laravel, but Next.js": `src/kit/` is the framework (like `vendor/`); ever
 | Call an LLM (text / structured output)    | `ai.text` / `ai.object` from `@/kit/ai` (in a job if slow) | `ai`       |
 | Give the assistant a new ability          | a `tool()` in `src/ai/tools.ts` + `assistantTools` (+ `toolsContext` in `src/ai/assistant.ts`) | `ai` |
 | Build chat / AI UI                        | AI Elements in `src/components/ai-elements/` + `useChat` from `@ai-sdk/react` | `ai` |
+| Push live updates to open pages           | `realtime.publish` / event `broadcast` / notification `"broadcast"`; rules in `src/channels.ts`; hooks from `@/kit/realtime/client` | `realtime` |
 | Record activity                           | `audit.log(...)` from `@/kit/audit`               | `audit-log`             |
 | Add an env variable                       | `src/env.ts` (Zod) **and** `.env.example`         | `configuration`         |
 | Change branding / pricing                 | `src/config/site.ts`, `src/config/plans.ts`       | `billing`               |
@@ -76,6 +77,13 @@ see [references/recipes.md](references/recipes.md).
 - Throw inside `handle` to retry. Make handlers idempotent; they may run more than once.
 - Listeners live only in `src/listeners/index.ts`. Use `{ queue: true, name }` for slow ones.
 
+**Realtime**
+- Anything about a user or team goes on a private or presence channel (`realtime.user(id)`,
+  `realtime.team(id)`), never a public one. A new private channel needs a `defineChannel` rule in
+  `src/channels.ts`, or every subscription is refused.
+- Publish small payloads (ids, a title) and let the page refetch, usually with `useRefreshOn` or
+  `<LiveRefresh>`. Build channel names on the server and pass them to client components as props.
+
 **Next.js 16**
 - Use `revalidatePath`/`revalidateTag` after mutations in actions.
 - Use `"use cache"` + `cacheLife()` for cached UI/data, not `unstable_cache` or route
@@ -92,7 +100,7 @@ see [references/recipes.md](references/recipes.md).
 
 **Don't**
 - Don't edit `src/kit/**` for app features; extend through drivers (`storage.use()`,
-  `mail.use()`, `queue.use()`, `cache.use()`, `billing.use()`) or app code. Fix real kit bugs there.
+  `mail.use()`, `queue.use()`, `cache.use()`, `billing.use()`, `realtime.use()`) or app code. Fix real kit bugs there.
 - Don't edit `src/db/schema/auth.ts` by hand; regenerate it with `pnpm auth:generate`.
 - Don't edit existing files in `src/db/migrations/`; generate a new migration.
 - Don't read `process.env` directly; import `env` from `@/env`.

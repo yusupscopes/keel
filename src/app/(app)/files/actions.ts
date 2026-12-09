@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { file } from "@/db/schema";
 import { requireTeam } from "@/auth/session";
 import { storage } from "@/kit/storage";
+import { realtime } from "@/kit/realtime";
 import { fileUploaded } from "@/events";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -43,6 +44,10 @@ export async function deleteFile(id: string) {
     .delete(file)
     .where(and(eq(file.id, id), eq(file.organizationId, team.id)))
     .returning();
-  if (row) await storage.delete(row.path);
+  if (row) {
+    await storage.delete(row.path);
+    // Publishing directly (no event needed): teammates' file lists drop the row live.
+    await realtime.publish(realtime.team(team.id), "file.deleted", { fileId: row.id });
+  }
   revalidatePath("/files");
 }

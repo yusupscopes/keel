@@ -17,7 +17,8 @@ docker run --env-file .env keel pnpm db:migrate # release step
 
 Run `pnpm db:migrate` as a release step before starting new containers.
 
-Recommended env: `QUEUE_DRIVER=redis`, `CACHE_DRIVER=redis`, `STORAGE_DRIVER=s3`, `MAIL_DRIVER=resend`.
+Recommended env: `QUEUE_DRIVER=redis`, `CACHE_DRIVER=redis`, `STORAGE_DRIVER=s3`, `MAIL_DRIVER=resend`,
+`REALTIME_DRIVER=pusher` with a Soketi container behind TLS (see [Realtime](/docs/realtime#deploying)).
 
 ## Vercel
 
@@ -25,6 +26,7 @@ Recommended env: `QUEUE_DRIVER=redis`, `CACHE_DRIVER=redis`, `STORAGE_DRIVER=s3`
 2. Set `QUEUE_DRIVER=qstash` and `CACHE_DRIVER=redis`, plus the `QSTASH_*` keys.
 3. `vercel.json` runs `/api/cron` every minute; set `CRON_SECRET`.
 4. Add `pnpm db:migrate` to your build command, or run it from CI.
+5. For live updates, use hosted Pusher: `REALTIME_DRIVER=pusher` and the `PUSHER_*` / `NEXT_PUBLIC_PUSHER_*` keys.
 
 ## Checklist
 

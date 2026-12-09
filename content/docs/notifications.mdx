@@ -14,7 +14,7 @@ import { defineNotification } from "@/kit/notifications";
 
 export const invoicePaid = defineNotification<{ amount: number }>({
   type: "invoice-paid",
-  via: ["database", "mail"],           // or (user, data) => [...]
+  via: ["database", "mail", "broadcast"], // or (user, data) => [...]
   queue: true,                         // deliver from the worker
   toDatabase: (user, { amount }) => ({
     title: "Payment received",
@@ -33,4 +33,7 @@ await notify([alice, bob], invoicePaid, { amount: 49 });
 ```
 
 The **database** channel stores rows in the `notification` table. They show up in the bell icon and on `/notifications`.
+
+The **broadcast** channel pushes the notification to the user's open pages: the bell count updates and a toast
+appears without a reload. It runs after the database channel. See [Realtime](/docs/realtime#broadcast-notifications).
 A scheduled job deletes read notifications after 30 days.

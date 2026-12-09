@@ -153,6 +153,32 @@ billing.use(provider)        // swap the payment provider
 
 Plans and feature flags are in `src/config/plans.ts`. Stripe webhooks arrive at `/api/webhooks/stripe` and emit `subscriptionUpdated`.
 
+## Realtime — `@/kit/realtime` (server), `@/kit/realtime/client` (browser)
+
+```ts
+// server
+await realtime.publish(channel | channel[], event, data?, { except?: socketId })  // never throws
+realtime.user(userId) / realtime.team(teamId) / realtime.teamPresence(teamId)       // channel names
+privateChannel("x.1") → "private-x.1"   presenceChannel("x.1") → "presence-x.1"   (public = plain name)
+defineChannel("project.{id}", (user, { id }) => boolean | presenceInfo)             // in src/channels.ts
+realtime.fake() → Published[]   realtime.use(driver | null)                          // tests / custom driver
+
+// broadcast an event (queued unless now: true)
+defineEvent<P>(name, { broadcast: { on: (p) => channel | channel[] | [], as?, with?: (p) => data, now? } })
+// broadcast a notification: via: [..., "broadcast"], optional toBroadcast(user, data); event "notification"
+
+// browser ("use client")
+useEvent<T>(channel, "event" | ["a", "b"], (data, event) => …)
+useRefreshOn(channel, "event" | [...], debounceMs?)       // router.refresh() on events
+const { members, me, count } = usePresence<Info>(presenceChannel)
+getSocketId()                                             // send as `except` to skip the sender
+<LiveRefresh channel={...} events="..." />                // @/components/realtime/live-refresh
+```
+
+- Driver: `REALTIME_DRIVER` = `log` (off) | `pusher` (Pusher, Soketi, Reverb). Browser config: `NEXT_PUBLIC_PUSHER_*`.
+- Auth endpoint: `POST /api/broadcasting/auth` (pusher-js calls it); it checks the session, then `src/channels.ts`.
+- `pnpm keel realtime:ping [channel]` checks the connection.
+
 ## AI — `@/kit/ai`, `@/kit/ai/chats`
 
 ```ts

@@ -25,6 +25,7 @@ BullMQ / QStash · Vercel AI SDK + AI Elements · React Email · Tailwind 4 + sh
 | Rate limiting      | `rateLimit(key, { max, windowSeconds })`             | cache-backed                     |
 | Events             | `defineEvent` / `listen`, queued listeners      | —                                |
 | Billing            | `billing.checkout / portal`, webhooks           | `stripe` (behind an interface)   |
+| Realtime           | `realtime.publish`, broadcast events and notifications, `useEvent` / `usePresence` | `log`, `pusher` (Pusher, Soketi, Reverb) |
 | AI                 | `ai.text / ai.object`, `/chat` assistant (AI SDK + AI Elements), tools, quotas | `fake`, `anthropic`, `openai`, `gateway` |
 | Auth & teams       | email/password, OAuth, verification, reset, orgs, invitations, RBAC | Better Auth |
 | Admin              | users (ban, impersonate), failed jobs, audit log | —                               |
@@ -47,7 +48,7 @@ Requires Node.js 20+, pnpm and Docker.
 ```bash
 pnpm install
 cp .env.example .env
-pnpm setup        # start Postgres/Redis/Mailpit/S3, migrate, seed, create bucket
+pnpm setup        # start Postgres/Redis/Mailpit/S3/Soketi, migrate, seed, create bucket
 pnpm dev          # http://localhost:3000  (admin@example.com / password123)
 ```
 
@@ -57,6 +58,7 @@ Use real background workers by setting `QUEUE_DRIVER=redis` and running `pnpm de
 | ------- | --------------------- |
 | Mailpit | http://localhost:8025 |
 | S3 UI   | http://localhost:9001 (keel / keelsecret) |
+| Soketi (realtime) | ws://localhost:6001 |
 
 ## Common commands
 

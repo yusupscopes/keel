@@ -27,17 +27,24 @@ import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useEvent } from "@/kit/realtime/client";
 import { deleteChat } from "../actions";
 
 type Props = {
   id: string;
   title: string;
+  /** The user's realtime channel; the title job announces the new title on it. */
+  userChannel: string;
   initialMessages: AssistantUIMessage[];
   suggestions: string[];
 };
 
-export function ChatView({ id, title, initialMessages, suggestions }: Props) {
+export function ChatView({ id, title: initialTitle, userChannel, initialMessages, suggestions }: Props) {
   const [input, setInput] = useState("");
+  const [title, setTitle] = useState(initialTitle);
+  useEvent<{ chatId: string; title: string }>(userChannel, "chat.renamed", (e) => {
+    if (e.chatId === id) setTitle(e.title);
+  });
   const { messages, sendMessage, status, stop, error } = useChat<AssistantUIMessage>({
     id,
     messages: initialMessages,

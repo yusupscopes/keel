@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineJob } from "@/kit/queue";
 import { ai } from "@/kit/ai";
 import { chats } from "@/kit/ai/chats";
+import { realtime } from "@/kit/realtime";
 
 /** Names a new chat from its first message, using the fast model, off the request path. */
 export const generateChatTitle = defineJob({
@@ -16,5 +17,7 @@ export const generateChatTitle = defineJob({
       usage: { organizationId, userId, feature: "chat-title" },
     });
     await chats.rename(chatId, { organizationId, userId }, output.title);
+    // The chat page shows the new title without a reload.
+    await realtime.publish(realtime.user(userId), "chat.renamed", { chatId, title: output.title });
   },
 });

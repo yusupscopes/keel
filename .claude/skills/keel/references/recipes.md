@@ -291,7 +291,25 @@ describe("project created", () => {
 
 Tests run with `MAIL_DRIVER=log`, `QUEUE_DRIVER=sync`, `CACHE_DRIVER=memory` and `STORAGE_DRIVER=local` (see `vitest.config.ts`).
 
-## 9. AI: structured output in a job
+## 9. Realtime: make a list live for the whole team
+
+```ts
+// src/events/index.ts: broadcast the event the action already emits
+export const projectCreated = defineEvent<{ projectId: string; organizationId: string }>("project.created", {
+  broadcast: { on: (e) => realtime.team(e.organizationId), with: (e) => ({ projectId: e.projectId }) },
+});
+```
+
+```tsx
+// src/app/(app)/projects/page.tsx (server component)
+<LiveRefresh channel={realtime.team(team.id)} events={["project.created", "project.deleted"]} />
+```
+
+For a one-off update without an event, call `realtime.publish(realtime.team(team.id), "project.deleted", { projectId })`
+in the action. For a new kind of channel (say `project.{id}`), add a `defineChannel` rule to `src/channels.ts`.
+To tell one user a job finished, publish to `realtime.user(userId)` from the job and handle it with `useEvent`.
+
+## 10. AI: structured output in a job
 
 ```ts
 // src/jobs/summarize-ticket.ts  (pnpm keel make:job summarize-ticket)
@@ -313,7 +331,7 @@ export const summarizeTicket = defineJob({
 });
 ```
 
-## 10. AI: give the assistant a new tool
+## 11. AI: give the assistant a new tool
 
 1. Add a `tool({ description, inputSchema, contextSchema: teamContext, execute })` to `src/ai/tools.ts`; read the team from `context`, never from `input`. Check `can(...)` before writes.
 2. Add it to `assistantTools`.
@@ -321,14 +339,14 @@ export const summarizeTicket = defineJob({
 4. Optional custom UI: branch on `part.type === "tool-<name>"` in `src/app/(app)/chat/[id]/chat-view.tsx`.
 5. Test it with a `MockLanguageModelV4` that returns a `tool-call` (see `tests/ai.test.ts`).
 
-## 11. AI: a new streaming endpoint
+## 12. AI: a new streaming endpoint
 
 Copy `src/app/api/chat/route.ts`: guard with `getSession()` (return JSON 401), rate-limit, `assertWithinQuota`, then
 `streamText({ model: ai.model(), providerOptions: ai.providerOptions(), ... })` or an agent's `.stream()`, record usage in `onEnd`,
 and return `result.toUIMessageStreamResponse()` (or `createUIMessageStreamResponse`). Add the route to nothing else: `/api/*`
 is not in the proxy's protected prefixes, so the handler must check auth itself.
 
-## 12. Add a docs page
+## 13. Add a docs page
 
 Create `content/docs/<slug>.mdx`:
 

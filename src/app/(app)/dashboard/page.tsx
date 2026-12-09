@@ -5,6 +5,8 @@ import { activityLog, file, member, notification, user as userTable } from "@/db
 import { requireTeam } from "@/auth/session";
 import { billing } from "@/kit/billing";
 import { PageHeader } from "@/components/app/page-header";
+import { OnlineMembers } from "@/components/realtime/online-members";
+import { realtime } from "@/kit/realtime";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DemoActions } from "./demo-actions";
 
@@ -39,7 +41,9 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={`Hi, ${user.name.split(" ")[0]} 👋`} description={`${team.name} · you are ${role}`} />
+      <PageHeader title={`Hi, ${user.name.split(" ")[0]} 👋`} description={`${team.name} · you are ${role}`}>
+        <OnlineMembers channel={realtime.teamPresence(team.id)} />
+      </PageHeader>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
           <Card key={s.label}>

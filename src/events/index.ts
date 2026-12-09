@@ -1,4 +1,5 @@
 import { defineEvent } from "@/kit/events";
+import { realtime } from "@/kit/realtime";
 
 /**
  * Domain events. Emit with `await userRegistered.emit({...})`,
@@ -10,6 +11,13 @@ export const subscriptionUpdated = defineEvent<{ organizationId: string; planId:
   "subscription.updated",
 );
 
+// Broadcast to the team, so teammates' file lists update live (see the files page).
 export const fileUploaded = defineEvent<{ fileId: string; userId: string; organizationId: string | null }>(
   "file.uploaded",
+  {
+    broadcast: {
+      on: (e) => (e.organizationId ? realtime.team(e.organizationId) : []),
+      with: (e) => ({ fileId: e.fileId, userId: e.userId }),
+    },
+  },
 );

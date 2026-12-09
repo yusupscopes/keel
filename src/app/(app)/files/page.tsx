@@ -5,6 +5,8 @@ import { file } from "@/db/schema";
 import { requireTeam } from "@/auth/session";
 import { storage } from "@/kit/storage";
 import { PageHeader } from "@/components/app/page-header";
+import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { realtime } from "@/kit/realtime";
 import { SubmitButton } from "@/components/app/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -33,6 +35,7 @@ export default async function FilesPage() {
   return (
     <>
       <PageHeader title="Files" description="Team files stored on the configured storage disk (local or S3)." />
+      <LiveRefresh channel={realtime.team(team.id)} events={["file.uploaded", "file.deleted"]} />
       <Card className="mb-6 p-4">
         <UploadForm />
       </Card>
